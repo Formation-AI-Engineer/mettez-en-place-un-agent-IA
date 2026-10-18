@@ -1,0 +1,131 @@
+# Suivi des tâches – POC Agent IA ouvertures d'échecs
+
+Référence : énoncé OpenClassrooms (`docs/enonce/`) et fiche d'auto-évaluation.
+Branche de travail : `dev`. Fusion vers `main` à chaque étape validée.
+
+Légende : `[x]` fait · `[ ]` à faire · `[~]` en cours
+
+---
+
+## Étape 1 – Environnement de développement ✅
+
+- [x] Dépôt Git initialisé, README initial, `.gitignore`
+- [x] Structure `backend/` (FastAPI) et `frontend/` (Angular 21)
+- [x] `docker-compose.yml` : backend, frontend (nginx), MongoDB 8, Milvus 2.6 (etcd, MinIO), Ollama optionnel
+- [x] Route `/api/v1/healthcheck` qui vérifie MongoDB, Milvus et Stockfish
+- [x] Variables d'environnement dès le départ (`.env.example`, pydantic-settings)
+- [x] Versions épinglées dans les Dockerfiles (python:3.12-slim, node:22-alpine, nginx:1.27-alpine)
+- [x] Ports configurables pour éviter les conflits
+- [x] Volumes Docker nommés persistants
+- [x] Librairie `ngx-chess-board` embarquée (sources OpenClassrooms) et compilée par ng-packagr
+- [x] Clés Groq et YouTube validées, chargées par le backend
+- [x] Tests pytest du healthcheck
+
+---
+
+## Étape 2 – Agent LangGraph (Lichess + Stockfish)
+
+### Services
+- [ ] `services/chess_utils.py` : validation FEN et légalité des coups avec python-chess
+- [ ] `services/lichess.py` : client opening explorer (masters + lichess), timeouts, gestion 429, cache MongoDB
+- [ ] `services/stockfish.py` : évaluation UCI via python-chess, profondeur configurable, meilleur coup + centipawns/mate
+- [ ] `services/llm.py` : fabrique de modèle selon `LLM_PROVIDER` (groq / google_genai / ollama)
+
+### Graphe LangGraph
+- [ ] État du graphe : FEN, coups théoriques, évaluation, contexte RAG, vidéos, réponse finale
+- [ ] Nœud `analyse_position` : parse la FEN, détecte le trait, la phase de partie
+- [ ] Nœud `coups_theoriques` : appel Lichess
+- [ ] Arête conditionnelle : coups théoriques trouvés → explication, sinon → Stockfish
+- [ ] Nœud `evaluation_stockfish`
+- [ ] Nœud `redaction` : le LLM rédige la recommandation pédagogique (sans jamais recopier la FEN)
+- [ ] Journalisation des décisions du graphe (quelle source a été choisie et pourquoi)
+
+### API
+- [ ] `GET /api/v1/moves/{fen}` : coups théoriques Lichess
+- [ ] `GET /api/v1/evaluate/{fen}` : évaluation Stockfish
+- [ ] `POST /api/v1/agent/analyze` : exécution complète du graphe
+- [ ] FEN passée en path param : encodage URL des `/` géré (ou query param documenté)
+- [ ] Erreurs propres : FEN invalide → 422, API externe en panne → 503 avec message
+
+### Qualité
+- [ ] Tests unitaires services (mocks httpx) et test d'intégration Stockfish
+- [ ] Logique métier séparée de la logique API (routes fines, services testables)
+- [ ] Documentation Swagger des endpoints
+
+---
+
+## Étape 3 – RAG Wikichess dans Milvus
+
+- [ ] Script `scripts/scrape_wikichess.py` : récupération de 5 à 10 articles (Italienne, Espagnole, Sicilienne, Française, Caro-Kann, Gambit Dame, Anglaise, Scandinave…)
+- [ ] Stockage des documents bruts dans MongoDB (source, URL, date, texte)
+- [ ] Preprocessing et chunking (taille, recouvrement, métadonnées : ouverture, ECO, coups)
+- [ ] Embeddings avec `Qwen/Qwen3-Embedding-0.6B` (sentence-transformers) ; vérifier la RAM, repli MiniLM documenté si besoin
+- [ ] Script `scripts/index_milvus.py` : création collection, index, insertion
+- [ ] `services/vector_store.py` : recherche par similarité, filtrage par métadonnées
+- [ ] `GET /api/v1/vector-search?q=` : retourne les passages pertinents
+- [ ] Nœud `contexte_rag` branché dans le graphe LangGraph
+- [ ] Évaluation manuelle de la pertinence sur 5 requêtes types
+- [ ] Connexion FastAPI ↔ Milvus dans le réseau Docker vérifiée
+
+---
+
+## Étape 4 – API YouTube
+
+- [ ] `services/youtube.py` : google-api-python-client, requêtes « <ouverture> chess opening tutorial »
+- [ ] Filtrage qualité : durée, nombre de vues, langue, chaînes connues
+- [ ] Gestion quota (10 000 unités/jour) : cache MongoDB par ouverture, TTL
+- [ ] Cas « aucune vidéo trouvée » géré proprement
+- [ ] `GET /api/v1/videos/{opening}` : liens + métadonnées (titre, chaîne, durée, miniature)
+- [ ] Nœud `videos` branché dans le graphe LangGraph
+- [ ] Lecture embarquée (iframe YouTube) côté front si possible
+
+---
+
+## Étape 5 – Interface Angular
+
+- [x] Échiquier interactif `ngx-chess-board` intégré, FEN synchronisée
+- [ ] `services/chess-agent.service.ts` : appels HTTP au backend, typage des réponses
+- [ ] Panneau de recommandations : coups théoriques (avec statistiques), explication de l'agent, évaluation Stockfish
+- [ ] Panneau vidéos : liens et lecteur intégré
+- [ ] Indicateurs de chargement et messages d'erreur réseau
+- [ ] Déclenchement de l'analyse à chaque coup, avec anti-rebond pour limiter les appels
+- [ ] Bouton « jouer le coup recommandé » sur l'échiquier
+- [ ] Positions de démonstration pré-chargées (menu déroulant)
+- [ ] Mise en page responsive, expérience utilisateur claire pour un jeune joueur
+
+---
+
+## Étape 6 – Packaging et démonstration
+
+- [ ] `docker-compose.yml` complet, test depuis une installation fraîche (`docker compose down -v && up --build`)
+- [ ] Persistance vérifiée : `docker volume ls`, `docker volume inspect`, recréation des conteneurs
+- [ ] Script ou commande d'ingestion Wikichess exécutable en une ligne après le démarrage
+- [ ] README détaillé : prérequis, clés d'API, démarrage, ingestion, scénario de démo
+- [ ] Application accessible depuis l'extérieur de la machine (`0.0.0.0`, ports documentés)
+- [ ] Test de bout en bout : échiquier → agent → Lichess / Stockfish / Milvus / YouTube → affichage
+- [ ] Jeu de positions intéressantes pour la démo (théorie connue, sortie de théorie, piège d'ouverture)
+- [ ] Nettoyage du code, lint (ruff), tests verts
+
+---
+
+## Étape 7 – Étude de faisabilité du système d'analyse vidéo (MCP)
+
+Note de 8 à 10 pages, à concevoir sans implémenter.
+
+- [ ] Rappel du besoin (message Slack d'Alan) et bénéfices attendus pour la FFE
+- [ ] Pipeline cible : stockage vidéos → extraction de frames → détection d'échiquier → board-to-FEN → index position/timestamp
+- [ ] État de l'art board-to-FEN : fenify-3D (≈85 % sur vidéo réelle), OpenCV, modèles de vision ; limites techniques
+- [ ] Schéma d'architecture technique avec serveur MCP (FastMCP) exposant les outils à l'agent
+- [ ] Étude de faisabilité : coûts de build (jours-homme), opex (stockage, calcul GPU, API), hypothèses chiffrées
+- [ ] Risques techniques et business (droits d'auteur YouTube, précision, volume de données)
+- [ ] Une ou deux alternatives (sous-titres + LLM, chapitres YouTube, détection PGN dans la description…)
+- [ ] Roadmap de développement en phases
+- [ ] Schéma d'architecture du POC actuel pour le livrable 2
+
+---
+
+## Étape 8 – Auto-évaluation et bilan mentor
+
+- [ ] Fiche d'auto-évaluation complétée, colonne « Notes » renseignée
+- [ ] Livrables nommés selon la convention : `Nom_Prenom_n°_nom_mmaaaa`, archive zip
+- [ ] Préparation de la session de bilan : difficultés, points forts, actions à mener

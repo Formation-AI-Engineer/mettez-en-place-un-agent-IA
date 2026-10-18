@@ -38,7 +38,7 @@ class Settings(BaseSettings):
     youtube_api_key: str = ""
 
     # Embeddings
-    embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
+    embedding_model: str = "Qwen/Qwen3-Embedding-0.6B"
 
     @property
     def cors_origins_list(self) -> list[str]:
