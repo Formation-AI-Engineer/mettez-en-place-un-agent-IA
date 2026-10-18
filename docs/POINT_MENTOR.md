@@ -1,0 +1,121 @@
+# Points à discuter avec le mentor
+
+Choix techniques pris pendant le projet, avec leur justification, l'alternative écartée
+et la question ouverte. À compléter à chaque étape.
+
+Légende : ✅ validé par le mentor · ❓ à discuter · ⚠️ point de vigilance
+
+---
+
+## Étape 1 – Environnement et structure
+
+### 1. LLM : Groq (gratuit) + modèle `qwen/qwen3.8-27b` ❓
+
+- **Décision** : provider Groq (API gratuite, sans carte bancaire), modèle Qwen 3.8 27B. Provider et modèle
+  sont deux variables séparées (`LLM_PROVIDER`, `LLM_MODEL`) : changer de LLM = changer le `.env`.
+- **Pourquoi** : contrainte « aucun coût ». L'énoncé cite Qwen. Test d'appel d'outils : `gpt-oss-120b`
+  déformait le FEN passé en argument, `qwen3.8-27b` et `gpt-oss-20b` le recopiaient correctement.
+- **Alternatives** : Gemini 2.5 Flash (palier gratuit Google, quota faible) ; Ollama local (profil compose
+  `local-llm`, trop lent sans GPU, RAM limitée à 7,6 Go).
+- **Règle de conception qui en découle** : l'agent ne doit jamais faire recopier le FEN par le LLM.
+  Le FEN transite par l'état du graphe LangGraph, pas par les arguments d'outils.
+- **Questions** : le choix d'un provider cloud gratuit est-il acceptable pour la démo ? Faut-il prévoir
+  une bascule automatique si le quota Groq est atteint ?
+
+### 2. Embeddings : `Qwen/Qwen3-Embedding-0.6B` ⚠️
+
+- **Décision** : modèle cité par l'énoncé, exécuté en local (sentence-transformers, CPU).
+- **Risque** : ~1,2 Go de RAM en plus de Milvus (~1 Go) sur une machine de 7,6 Go.
+- **Repli documenté** : `all-MiniLM-L6-v2` (90 Mo, 384 dimensions) si la RAM ne suit pas à l'étape 3.
+- **Question** : un repli vers un modèle plus petit est-il acceptable, ou l'énoncé exige-t-il Qwen ?
+
+### 3. Rôle de MongoDB ❓
+
+- **Décision** (l'énoncé impose MongoDB sans préciser son usage) : historique des sessions et analyses,
+  cache des réponses Lichess / Stockfish / YouTube (quotas API), documents Wikichess bruts avant
+  vectorisation, catalogue des vidéos.
+- **Question** : cette répartition Mongo (documents) / Milvus (vecteurs) correspond-elle à l'attendu ?
+
+### 4. Stockfish embarqué dans l'image backend ❓
+
+- **Décision** : paquet Debian `stockfish` (17.1) installé dans l'image, piloté par python-chess (UCI).
+- **Pourquoi** : exécutable sans état, lancé à la demande ; un conteneur séparé aurait demandé un serveur
+  réseau autour. Pas de binaire téléchargé depuis GitHub (URL à maintenir, pas de vérification).
+- **Prix** : version non optimisée pour le CPU hôte. Négligeable à `depth 15`.
+- **Question** : `depth 15` est-il une profondeur raisonnable pour un usage pédagogique ?
+
+### 5. Dépendances Python : `pyproject.toml` + `uv.lock` ✅ (choix utilisateur)
+
+- **Décision** : uv plutôt que `requirements.txt` ; versions figées (transitives comprises) dans le lock.
+- **Dans l'image** : `uv sync --frozen --no-install-project`, groupe `dev` inclus (pytest, ruff) car les
+  tests tournent dans le conteneur. Une image de production ajouterait `--no-dev`.
+
+### 6. Dockerfile backend : image unique, root ⚠️
+
+- **Décision** : `python:3.12-slim`, pas de build multi-étapes (wheels précompilés, gain minime),
+  pas d'utilisateur non-root (complique le montage de volume sous WSL).
+- **Question** : ces simplifications sont-elles acceptables pour un POC, à condition d'être
+  listées comme améliorations dans la note finale ?
+
+### 7. `docker-compose.yml` ❓
+
+- **Volumes nommés** (`mongo_data`, `milvus_data`…) plutôt que des dossiers `./volumes/` comme dans le
+  compose officiel Milvus : pas de problème de droits, rien à ignorer dans Git.
+- **`depends_on` avec `condition: service_healthy`** : le backend attend que Mongo et Milvus répondent,
+  pas seulement qu'ils existent. Milvus a un `start_period` de 90 s.
+- **Code backend monté en volume + `--reload`** : image de développement. À retirer pour la prod.
+- **`security_opt: seccomp:unconfined`** sur Milvus : repris du compose officiel, requis par leur moteur.
+  Acceptable en local, à réévaluer en production.
+- **Ollama sous profil `local-llm`** : non démarré par défaut (RAM).
+- **Question** : faut-il livrer un second compose « production » (sans reload, `--no-dev`, non-root)
+  ou documenter les différences suffit-il ?
+
+### 8. Healthcheck : toujours HTTP 200, statut `ok` / `degraded` ❓
+
+- **Décision** : `/api/v1/healthcheck` vérifie Mongo (ping, timeout 2 s), Milvus (`list_collections`,
+  timeout 2 s) et Stockfish (présence du binaire). Ne lève jamais d'exception : renvoie 200 avec le détail
+  service par service.
+- **Alternative** : renvoyer 503 si un service est down (convention de certains orchestrateurs).
+- **Question** : préférence pour 200 + détail (lisible dans Swagger / le front) ou 503 ?
+
+### 9. Routes synchrones (`def`) pour les clients bloquants ✅
+
+- **Décision** : `def` et non `async def` quand la route utilise pymongo / pymilvus (bloquants) ; FastAPI
+  les exécute dans un threadpool. `async def` réservé aux appels httpx async (Lichess, YouTube).
+- **À venir** : connexions partagées ouvertes au démarrage (`lifespan`) plutôt qu'à chaque appel.
+
+### 10. Librairie d'échiquier `ngx-chess-board` embarquée dans le dépôt ⚠️
+
+- **Problème** : le paquet npm 3.0.0 contient des sources TypeScript non compilées, inutilisables.
+- **Décision** : comme le dépôt OpenClassrooms `material-chessboard`, sources 2.2.3 copiées dans
+  `frontend/projects/ngx-chess-board`, compilées comme projet de librairie (ng-packagr) avec un
+  `tsconfig` non strict ; l'application reste en mode strict et importe le résultat compilé.
+- **Conséquences** : `npm install --legacy-peer-deps` (la lib déclare Angular 12), dépendances `lodash`
+  et `@angular/cdk` ajoutées, build de la lib avant chaque `npm start` / `npm run build`.
+- **Question** : cette approche (code tiers vendorisé) est-elle acceptable ? Une alternative serait de
+  réécrire un composant d'échiquier avec `chess.js` seul.
+
+### 11. Angular 21 et non 22 ✅
+
+- Angular CLI 22 exige Node ≥ 22.22.3 ; machine en 22.21.1. Angular 21 est LTS, aucune différence
+  fonctionnelle pour le projet.
+
+### 12. Frontend servi par nginx en Docker, `ng serve` en développement ✅
+
+- URLs d'API relatives (`/api/v1/...`) ; proxy `nginx.conf` (Docker) ou `proxy.conf.json` (dev) vers
+  le backend. Une seule origine vue du navigateur, CORS gardé uniquement pour le mode dev.
+- Image multi-étapes : Node pour compiler, nginx pour servir (~50 Mo).
+
+### 13. Sécurité : clés en clair dans `.env` ⚠️
+
+- `.env` gitignoré, `.env.example` sans valeurs. Pas de `SecretStr` ni de gestionnaire de secrets.
+- **Question** : attendu pour un POC ? `SecretStr` pydantic prévu à l'étape 6.
+
+---
+
+## Étape 2 – Agent LangGraph (à venir)
+
+- Schéma du graphe à proposer avant implémentation : `analyse_position` → `coups_theoriques` (Lichess)
+  → arête conditionnelle « en théorie / hors théorie » → `evaluation_stockfish` → `redaction` (LLM).
+- Encodage du FEN dans l'URL (`/api/v1/moves/{fen}`, espaces et `/`) : `encodeURIComponent` côté front,
+  `path` parameter avec `:path` côté FastAPI, ou passer le FEN en query/body ?
