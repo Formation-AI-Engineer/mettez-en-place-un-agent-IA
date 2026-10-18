@@ -18,6 +18,7 @@ services:
       - "${BACKEND_PORT:-8000}:8000"
     volumes:
       - ./backend/app:/app/app          # rechargement à chaud en développement
+      - ./backend/tests:/app/tests      # tests exécutables sans rebuild
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
     depends_on:
       mongo:
