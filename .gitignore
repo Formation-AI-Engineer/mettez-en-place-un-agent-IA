@@ -1,0 +1,30 @@
+# Secrets
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+
+# Node / Angular
+node_modules/
+frontend/dist/
+frontend/.angular/
+npm-debug.log*
+
+# Docker volumes (si DOCKER_VOLUME_DIRECTORY pointe ici)
+volumes/
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+
+# Données / modèles téléchargés
+data/raw/
+models/

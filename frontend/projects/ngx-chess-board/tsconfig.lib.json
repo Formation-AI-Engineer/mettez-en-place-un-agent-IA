@@ -1,0 +1,30 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "outDir": "../../out-tsc/lib",
+    "declaration": true,
+    "declarationMap": true,
+    "inlineSources": true,
+    "target": "ES2022",
+    "module": "ES2022",
+    "moduleResolution": "bundler",
+    "types": [],
+    "lib": [
+      "dom",
+      "es2022"
+    ],
+    "strict": false,
+    "noImplicitOverride": false,
+    "noPropertyAccessFromIndexSignature": false,
+    "noImplicitReturns": false,
+    "noFallthroughCasesInSwitch": false,
+    "paths": {}
+  },
+  "angularCompilerOptions": {
+    "strictTemplates": false,
+    "strictInputAccessModifiers": false
+  },
+  "exclude": [
+    "**/*.spec.ts"
+  ]
+}

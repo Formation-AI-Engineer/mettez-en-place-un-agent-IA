@@ -1,0 +1,32 @@
+<main class="layout">
+  <section class="board-panel">
+    <h1>Chess Opening Agent</h1>
+    <ngx-chess-board #board [size]="480" [showCoords]="true" (moveChange)="onMove($event)"></ngx-chess-board>
+    <div class="toolbar">
+      <button type="button" (click)="reset()">Nouvelle partie</button>
+    </div>
+    <p class="fen"><strong>FEN :</strong> <code>{{ fen() }}</code></p>
+    @if (lastMove()) {
+      <p><strong>Dernier coup :</strong> {{ lastMove() }}</p>
+    }
+  </section>
+
+  <aside class="agent-panel">
+    <h2>Agent</h2>
+    <p class="muted">Les recommandations de l'agent (coups théoriques, contexte, vidéos) s'afficheront ici.</p>
+
+    <h3>État de l'API</h3>
+    @if (health(); as h) {
+      <p>Statut : <strong>{{ h.status }}</strong> ({{ h.env }})</p>
+      <ul>
+        @for (entry of h.services | keyvalue; track entry.key) {
+          <li>{{ entry.key }} : {{ entry.value }}</li>
+        }
+      </ul>
+    } @else if (healthError()) {
+      <p class="error">{{ healthError() }}</p>
+    } @else {
+      <p class="muted">Vérification en cours…</p>
+    }
+  </aside>
+</main>
