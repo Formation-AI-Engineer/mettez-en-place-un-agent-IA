@@ -21,6 +21,8 @@ Légende : `[x]` fait · `[ ]` à faire · `[~]` en cours
 - [x] Librairie `ngx-chess-board` embarquée (sources OpenClassrooms) et compilée par ng-packagr
 - [x] Clés Groq et YouTube validées, chargées par le backend
 - [x] Tests pytest du healthcheck
+- [x] Vérification de bout en bout : 6 services healthy, healthcheck via :8000 et via nginx :4200, pytest et ruff OK dans le conteneur
+- [x] Documentation : `README.md`, `docs/TACHES.md`, `docs/POINT_MENTOR.md` (choix à discuter)
 
 ---
 
