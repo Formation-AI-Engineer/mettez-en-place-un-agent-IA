@@ -73,9 +73,17 @@ Le code du backend est monté en volume avec rechargement à chaud (`--reload`).
 # Tests backend (dans le conteneur)
 docker compose exec backend pytest
 
+# Backend hors Docker (autocomplétion IDE, tests rapides) : uv crée le venv et installe tout
+cd backend && uv sync && uv run pytest
+
 # Front en mode développement (hors Docker, avec rechargement à chaud, proxy /api -> localhost:8000)
 cd frontend && npm install --legacy-peer-deps && npm start
 ```
+
+### Dépendances Python
+
+Elles sont déclarées dans `backend/pyproject.toml` et figées dans `backend/uv.lock` (toutes versions,
+transitives comprises). Pour ajouter un paquet : `cd backend && uv add <paquet>`, puis reconstruire l'image.
 
 ### Librairie d'échiquier
 
