@@ -15,6 +15,7 @@ Légende : `[x]` fait · `[ ]` à faire · `[~]` en cours
 - [x] Route `/api/v1/healthcheck` qui vérifie MongoDB, Milvus et Stockfish
 - [x] Variables d'environnement dès le départ (`.env.example`, pydantic-settings)
 - [x] Versions épinglées dans les Dockerfiles (python:3.12-slim, node:22-alpine, nginx:1.27-alpine)
+- [x] Dépendances Python gérées avec `pyproject.toml` + `uv.lock` (groupe `dev` séparé, config pytest/ruff intégrée)
 - [x] Ports configurables pour éviter les conflits
 - [x] Volumes Docker nommés persistants
 - [x] Librairie `ngx-chess-board` embarquée (sources OpenClassrooms) et compilée par ng-packagr
@@ -104,7 +105,7 @@ Légende : `[x]` fait · `[ ]` à faire · `[~]` en cours
 - [ ] Application accessible depuis l'extérieur de la machine (`0.0.0.0`, ports documentés)
 - [ ] Test de bout en bout : échiquier → agent → Lichess / Stockfish / Milvus / YouTube → affichage
 - [ ] Jeu de positions intéressantes pour la démo (théorie connue, sortie de théorie, piège d'ouverture)
-- [ ] Nettoyage du code, lint (ruff), tests verts
+- [ ] Nettoyage du code, lint (`uv run ruff check`), tests verts
 
 ---
 
