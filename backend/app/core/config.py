@@ -25,7 +25,7 @@ class Settings(BaseSettings):
 
     # LLM
     llm_provider: str = "groq"
-    llm_model: str = "llama-3.3-70b-versatile"
+    llm_model: str = "qwen/qwen3.8-27b"
     groq_api_key: str = ""
     google_api_key: str = ""
     ollama_base_url: str = "http://ollama:11434"

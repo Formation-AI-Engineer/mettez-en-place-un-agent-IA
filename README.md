@@ -59,7 +59,7 @@ Milvus annonce son état « healthy » après environ 90 secondes ; l'API attend
 
 | `LLM_PROVIDER` | `LLM_MODEL`               | Clé à renseigner  | Remarque                                  |
 |----------------|---------------------------|-------------------|-------------------------------------------|
-| `groq`         | `llama-3.3-70b-versatile` | `GROQ_API_KEY`    | Par défaut. Gratuit, rapide, sans CB.     |
+| `groq`         | `qwen/qwen3.8-27b`        | `GROQ_API_KEY`    | Par défaut. Gratuit, rapide, sans CB. Alternatives : `openai/gpt-oss-120b`, `openai/gpt-oss-20b`. |
 | `google_genai` | `gemini-2.5-flash`        | `GOOGLE_API_KEY`  | Palier gratuit Google AI Studio.          |
 | `ollama`       | `qwen2.5:3b`              | aucune            | 100 % local, lent sans GPU.               |
 
