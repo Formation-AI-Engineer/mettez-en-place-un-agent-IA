@@ -99,6 +99,19 @@ proches de sens ont des vecteurs proches. Produit par un **modèle d'embedding**
 
 **Recherche vectorielle** — Trouver les textes dont l'embedding est le plus proche de celui de la question.
 
+**Similarité cosinus** — Mesure de proximité entre deux vecteurs (1 = même direction, 0 = sans rapport).
+Avec des vecteurs **normalisés** (norme 1), elle se réduit à un produit scalaire (*inner product*, « IP »
+dans Milvus), plus rapide à calculer.
+
+**Préfixes `query:` / `passage:`** — Marqueurs attendus par les modèles de la famille e5 pour distinguer
+une question d'un document ; sans eux la qualité chute. D'autres modèles (Qwen3) n'en utilisent pas.
+
+**fp32 / bf16** — Précision des nombres du modèle : 32 bits (standard) ou 16 bits « brain float »
+(moitié de RAM, mais pas accéléré par tous les CPU).
+
+**Chargement paresseux** (*lazy loading*) — Ne charger une ressource lourde (modèle) qu'au premier usage,
+pour que l'API démarre vite et n'occupe la RAM que si nécessaire.
+
 **RAG** (*Retrieval-Augmented Generation*) — Chercher des passages pertinents (recherche vectorielle) puis les
 donner au LLM pour qu'il réponde à partir de sources, au lieu de sa seule mémoire.
 
