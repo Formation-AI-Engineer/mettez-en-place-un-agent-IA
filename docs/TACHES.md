@@ -29,9 +29,9 @@ Légende : `[x]` fait · `[ ]` à faire · `[~]` en cours
 ## Étape 2 – Agent LangGraph (Lichess + Stockfish)
 
 ### Services
-- [ ] `services/chess_utils.py` : validation FEN et légalité des coups avec python-chess
+- [x] `services/chess_utils.py` : validation FEN et légalité des coups avec python-chess
 - [ ] `services/lichess.py` : client opening explorer (masters + lichess), timeouts, gestion 429, cache MongoDB
-- [ ] `services/stockfish.py` : évaluation UCI via python-chess, profondeur configurable, meilleur coup + centipawns/mate
+- [x] `services/stockfish.py` : évaluation UCI via python-chess, profondeur configurable, meilleur coup + centipawns/mate
 - [ ] `services/llm.py` : fabrique de modèle selon `LLM_PROVIDER` (groq / google_genai / ollama)
 
 ### Graphe LangGraph
