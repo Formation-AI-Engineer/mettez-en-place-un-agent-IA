@@ -1,0 +1,157 @@
+"""Tests du graphe avec des doublures : aucun réseau, aucun moteur, aucun LLM réel."""
+
+import shutil
+
+import pytest
+from langchain_core.language_models.fake_chat_models import FakeListChatModel
+
+from app.agent.graph import run_agent
+from app.core.config import get_settings
+from app.services import lichess, stockfish
+from app.services.chess_utils import InvalidFenError
+
+START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+HORS_THEORIE = "rnbqkbnr/1ppppppp/8/p7/7P/8/PPPPPPP1/RNBQKBNR w KQkq - 0 2"
+MAT_DU_BERGER = "r1bqkb1r/pppp1Qpp/2n2n2/4p3/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 0 4"
+
+COUP_E4 = lichess.TheoreticalMove(
+    san="e4", uci="e2e4", games=1000, white_rate=0.4, draw_rate=0.4, black_rate=0.2
+)
+
+
+def faux_lichess(en_theorie: bool):
+    def _get(fen, **kwargs):
+        return lichess.OpeningMoves(
+            fen=fen,
+            opening={"eco": "B00", "name": "King's Pawn Game"} if en_theorie else None,
+            total_games=1000 if en_theorie else 0,
+            moves=[COUP_E4] if en_theorie else [],
+            in_theory=en_theorie,
+        )
+
+    return _get
+
+
+def faux_stockfish(fen, depth=None, engine_path=None):
+    return stockfish.Evaluation(
+        fen=fen,
+        depth=15,
+        score_cp=120,
+        mate_in=None,
+        best_move="Nf3",
+        best_move_uci="g1f3",
+        pv=["Nf3", "Nc6"],
+    )
+
+
+@pytest.fixture
+def llm_factice(monkeypatch):
+    llm = FakeListChatModel(responses=["Explication générée par le faux LLM."])
+    monkeypatch.setattr("app.agent.nodes.get_chat_model", lambda: llm)
+    return llm
+
+
+@pytest.fixture
+def services_factices(monkeypatch):
+    monkeypatch.setattr(lichess, "get_theoretical_moves", faux_lichess(en_theorie=True))
+    monkeypatch.setattr(stockfish, "evaluate", faux_stockfish)
+
+
+def test_chemin_en_theorie_ne_lance_pas_stockfish(monkeypatch, llm_factice, services_factices):
+    appels = []
+    monkeypatch.setattr(stockfish, "evaluate", lambda *a, **k: appels.append(1))
+
+    state = run_agent(START_FEN)
+
+    assert state["trait"] == "white" and state["numero_coup"] == 1
+    assert state["en_theorie"] and state["ouverture"]["name"] == "King's Pawn Game"
+    assert state["coups_theoriques"][0]["san"] == "e4"
+    assert "evaluation" not in state and appels == []
+    assert state["explication"] == "Explication générée par le faux LLM."
+    assert state["explication_source"] == "llm" and state["erreurs"] == []
+
+
+def test_chemin_hors_theorie_passe_par_stockfish(monkeypatch, llm_factice):
+    monkeypatch.setattr(lichess, "get_theoretical_moves", faux_lichess(en_theorie=False))
+    monkeypatch.setattr(stockfish, "evaluate", faux_stockfish)
+
+    state = run_agent(HORS_THEORIE)
+
+    assert not state["en_theorie"] and state["coups_theoriques"] == []
+    assert state["evaluation"]["best_move"] == "Nf3" and state["evaluation"]["score_cp"] == 120
+    assert state["explication_source"] == "llm"
+
+
+def test_panne_lichess_bascule_sur_stockfish(monkeypatch, llm_factice):
+    def lichess_en_panne(fen, **kwargs):
+        raise lichess.LichessRateLimited("429")
+
+    monkeypatch.setattr(lichess, "get_theoretical_moves", lichess_en_panne)
+    monkeypatch.setattr(stockfish, "evaluate", faux_stockfish)
+
+    state = run_agent(START_FEN)
+
+    assert state["evaluation"]["best_move"] == "Nf3"
+    assert state["erreurs"] == ["lichess: 429"]
+    assert state["explication"]  # on répond quand même
+
+
+def test_panne_llm_donne_un_texte_de_secours(monkeypatch, services_factices):
+    class LLMEnPanne:
+        def invoke(self, messages):
+            raise RuntimeError("quota dépassé")
+
+    monkeypatch.setattr("app.agent.nodes.get_chat_model", lambda: LLMEnPanne())
+
+    state = run_agent(START_FEN)
+
+    assert state["explication_source"] == "modele"
+    assert "King's Pawn Game" in state["explication"] and "e4" in state["explication"]
+    assert state["erreurs"] == ["llm: RuntimeError"]
+
+
+def test_partie_terminee_va_directement_a_la_redaction(monkeypatch, llm_factice):
+    appels = []
+    monkeypatch.setattr(lichess, "get_theoretical_moves", lambda *a, **k: appels.append("lichess"))
+    monkeypatch.setattr(stockfish, "evaluate", lambda *a, **k: appels.append("stockfish"))
+
+    state = run_agent(MAT_DU_BERGER)
+
+    assert state["partie_terminee"] and appels == []
+    assert "en_theorie" not in state and "evaluation" not in state
+    assert state["explication_source"] == "llm"
+
+
+def test_fen_invalide_interrompt_le_graphe(llm_factice):
+    with pytest.raises(InvalidFenError):
+        run_agent("pas une fen")
+
+
+def test_le_prompt_contient_les_faits(monkeypatch, services_factices):
+    recu = {}
+
+    class LLMEspion:
+        def invoke(self, messages):
+            recu["system"], recu["user"] = messages[0].content, messages[1].content
+            return type("R", (), {"content": "ok"})()
+
+    monkeypatch.setattr("app.agent.nodes.get_chat_model", lambda: LLMEspion())
+    run_agent(START_FEN)
+
+    assert "ne cite jamais un coup qui n'est pas dans la liste" in recu["system"]
+    assert "King's Pawn Game" in recu["user"] and "- e4 : 1000 parties" in recu["user"]
+    assert START_FEN in recu["user"]
+
+
+@pytest.mark.skipif(
+    not (get_settings().groq_api_key and get_settings().lichess_api_token)
+    or shutil.which(get_settings().stockfish_path) is None,
+    reason="clés ou Stockfish absents : test de bout en bout ignoré",
+)
+def test_bout_en_bout_reel():
+    """Lichess + Stockfish + LLM réels, sur une position hors théorie (1.h4 a5 2.h5)."""
+    state = run_agent("rnbqkbnr/1ppppppp/8/p6P/8/8/PPPPPPP1/RNBQKBNR b KQkq - 0 2")
+    assert not state["en_theorie"]
+    assert state["evaluation"]["best_move"]
+    assert state["explication_source"] == "llm" and len(state["explication"]) > 50
+    print("\n--- Explication de l'agent ---\n", state["explication"])

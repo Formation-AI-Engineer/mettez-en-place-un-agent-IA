@@ -35,12 +35,12 @@ Légende : `[x]` fait · `[ ]` à faire · `[~]` en cours
 - [x] `services/llm.py` : fabrique de modèle selon `LLM_PROVIDER` (groq / google_genai / ollama), dépendances LangGraph + LangChain ajoutées
 
 ### Graphe LangGraph
-- [ ] État du graphe : FEN, coups théoriques, évaluation, contexte RAG, vidéos, réponse finale
-- [ ] Nœud `analyse_position` : parse la FEN, détecte le trait, la phase de partie
-- [ ] Nœud `coups_theoriques` : appel Lichess
-- [ ] Arête conditionnelle : coups théoriques trouvés → explication, sinon → Stockfish
-- [ ] Nœud `evaluation_stockfish`
-- [ ] Nœud `redaction` : le LLM rédige la recommandation pédagogique (sans jamais recopier la FEN)
+- [x] État du graphe : FEN, coups théoriques, évaluation, contexte RAG, vidéos, réponse finale, erreurs cumulées
+- [x] Nœud `analyse_position` : parse la FEN, détecte le trait, partie terminée
+- [x] Nœud `coups_theoriques` : appel Lichess
+- [x] Arête conditionnelle : coups théoriques trouvés → explication, sinon → Stockfish (+ partie terminée → rédaction)
+- [x] Nœud `evaluation_stockfish`
+- [x] Nœud `redaction` : le LLM rédige la recommandation pédagogique (sans jamais recopier la FEN), texte de secours sans LLM
 - [ ] Journalisation des décisions du graphe (quelle source a été choisie et pourquoi)
 
 ### API
