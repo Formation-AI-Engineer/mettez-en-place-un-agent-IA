@@ -32,7 +32,7 @@ Légende : `[x]` fait · `[ ]` à faire · `[~]` en cours
 - [x] `services/chess_utils.py` : validation FEN et légalité des coups avec python-chess
 - [x] `services/lichess.py` : client opening explorer (masters), jeton obligatoire, timeouts, gestion 401/429, cache MongoDB (TTL 24 h)
 - [x] `services/stockfish.py` : évaluation UCI via python-chess, profondeur configurable, meilleur coup + centipawns/mate
-- [ ] `services/llm.py` : fabrique de modèle selon `LLM_PROVIDER` (groq / google_genai / ollama)
+- [x] `services/llm.py` : fabrique de modèle selon `LLM_PROVIDER` (groq / google_genai / ollama), dépendances LangGraph + LangChain ajoutées
 
 ### Graphe LangGraph
 - [ ] État du graphe : FEN, coups théoriques, évaluation, contexte RAG, vidéos, réponse finale

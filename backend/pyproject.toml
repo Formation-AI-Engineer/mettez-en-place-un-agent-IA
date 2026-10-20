@@ -14,6 +14,12 @@ dependencies = [
     "pymilvus==3.0.2",
     # --- Échecs ---
     "chess==1.11.2",
+    # --- Agent (LangGraph + connecteurs LLM) ---
+    "langgraph==1.2.16",
+    "langchain-core==1.6.12",
+    "langchain-groq==1.1.3",
+    "langchain-google-genai==4.4.2",
+    "langchain-ollama==1.1.0",
 ]
 
 [dependency-groups]
