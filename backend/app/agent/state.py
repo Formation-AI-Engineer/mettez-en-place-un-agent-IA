@@ -1,7 +1,8 @@
 """État partagé du graphe LangGraph.
 
 Chaque nœud lit l'état et renvoie uniquement les champs qu'il met à jour ; LangGraph fusionne.
-`erreurs` est une liste cumulative (reducer `operator.add`) : un nœud y ajoute, il n'écrase pas.
+`erreurs` et `decisions` sont des listes cumulatives (reducer `operator.add`) : un nœud y ajoute,
+il n'écrase pas. `decisions` journalise le chemin suivi et pourquoi (démo, débogage).
 """
 
 import operator
@@ -34,3 +35,4 @@ class AgentState(TypedDict, total=False):
     explication_source: str  # "llm" | "modele" (texte de secours sans LLM)
 
     erreurs: Annotated[list[str], operator.add]
+    decisions: Annotated[list[str], operator.add]  # trace lisible du chemin suivi, renvoyée au client

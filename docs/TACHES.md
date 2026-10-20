@@ -26,7 +26,7 @@ Légende : `[x]` fait · `[ ]` à faire · `[~]` en cours
 
 ---
 
-## Étape 2 – Agent LangGraph (Lichess + Stockfish)
+## Étape 2 – Agent LangGraph (Lichess + Stockfish) ✅
 
 ### Services
 - [x] `services/chess_utils.py` : validation FEN et légalité des coups avec python-chess
@@ -41,7 +41,7 @@ Légende : `[x]` fait · `[ ]` à faire · `[~]` en cours
 - [x] Arête conditionnelle : coups théoriques trouvés → explication, sinon → Stockfish (+ partie terminée → rédaction)
 - [x] Nœud `evaluation_stockfish`
 - [x] Nœud `redaction` : le LLM rédige la recommandation pédagogique (sans jamais recopier la FEN), texte de secours sans LLM
-- [ ] Journalisation des décisions du graphe (quelle source a été choisie et pourquoi)
+- [x] Journalisation des décisions du graphe : `logger.info` par nœud + champ `decisions` renvoyé par l'API
 
 ### API
 - [x] `GET /api/v1/moves/{fen}` : coups théoriques Lichess

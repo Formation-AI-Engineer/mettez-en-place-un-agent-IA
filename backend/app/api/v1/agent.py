@@ -26,6 +26,7 @@ class AnalyzeResponse(BaseModel):
     explication: str
     explication_source: str
     erreurs: list[str] = []
+    decisions: list[str] = []  # chemin suivi par le graphe, lisible (démo, débogage)
 
 
 @router.post("/agent/analyze", response_model=AnalyzeResponse, summary="Analyse complète par l'agent")

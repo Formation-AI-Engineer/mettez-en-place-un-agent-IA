@@ -52,6 +52,14 @@ docker compose up --build
 - Documentation de l'API (Swagger) : http://localhost:8000/docs
 - Vérification de santé : http://localhost:8000/api/v1/healthcheck
 
+### Clés d'API nécessaires (toutes gratuites)
+
+| Variable | Où l'obtenir | Sans elle |
+|---|---|---|
+| `GROQ_API_KEY` | https://console.groq.com/keys | l'agent répond avec un texte de secours sans LLM |
+| `LICHESS_API_TOKEN` | https://lichess.org/account/oauth/token (aucun scope) | `/moves` répond 503, l'agent bascule sur Stockfish |
+| `YOUTUBE_API_KEY` | https://console.cloud.google.com/apis | pas de vidéos (étape 4) |
+
 Le premier démarrage télécharge les images (Milvus ≈ 1 Go) et prend quelques minutes.
 Milvus annonce son état « healthy » après environ 90 secondes ; l'API attend ce signal avant de démarrer.
 
@@ -64,6 +72,31 @@ Milvus annonce son état « healthy » après environ 90 secondes ; l'API attend
 | `ollama`       | `qwen2.5:3b`              | aucune            | 100 % local, lent sans GPU.               |
 
 Pour le mode local : `docker compose --profile local-llm up --build`, puis `docker exec chess-ollama ollama pull qwen2.5:3b`.
+
+## API
+
+| Route | Rôle |
+|---|---|
+| `GET /api/v1/healthcheck` | état de l'API et de ses dépendances (MongoDB, Milvus, Stockfish) |
+| `GET /api/v1/moves/{fen}` | coups théoriques joués par les maîtres (Lichess), nom et code ECO de l'ouverture |
+| `GET /api/v1/evaluate/{fen}?depth=15` | évaluation Stockfish : centipions ou mat en N, meilleur coup, variante |
+| `POST /api/v1/agent/analyze` `{"fen": "..."}` | analyse complète par l'agent LangGraph, avec explication rédigée par le LLM |
+
+La FEN se passe dans l'URL avec les espaces remplacés par `_` (ou `%20`). FEN invalide → 422 ;
+service externe indisponible → 503. Exemples prêts à l'emploi : [docs/EXEMPLES_API.md](docs/EXEMPLES_API.md)
+et `backend/requests.http` (client HTTP de PyCharm).
+
+### Agent
+
+```
+analyse_position → coups_theoriques (Lichess) ─┬─ en théorie ──→ redaction (LLM)
+                                               └─ hors théorie → evaluation_stockfish → redaction
+```
+
+L'orchestration est déterministe : le code choisit la source, le LLM ne fait que rédiger à partir de faits
+structurés et ne manipule jamais la FEN. Toute panne externe est consignée dans `erreurs` et l'agent répond
+quand même (texte de secours si le LLM est indisponible). Le champ `decisions` de la réponse trace le chemin
+suivi. Détails : [docs/AGENT.md](docs/AGENT.md).
 
 ## Développement
 
@@ -97,10 +130,10 @@ ses sources sont embarquées dans `frontend/projects/ngx-chess-board` et compil�
 ```
 backend/
   app/
-    api/v1/       # routes FastAPI (healthcheck, moves, evaluate, vector-search, videos…)
-    agent/        # graphe LangGraph (nœuds, outils, état)
-    services/     # logique métier : Lichess, Stockfish, Milvus, YouTube, Mongo
-    core/         # configuration, connexions, santé
+    api/v1/       # routes FastAPI (healthcheck, moves, evaluate, agent ; vector-search, videos à venir)
+    agent/        # graphe LangGraph : state, nodes, prompts, graph
+    services/     # logique métier : chess_utils, lichess, stockfish, llm, cache (Milvus, YouTube à venir)
+    core/         # configuration, connexion Mongo, journalisation, santé
   scripts/        # ingestion Wikichess -> Milvus
   tests/
 frontend/
@@ -108,6 +141,11 @@ frontend/
   projects/       # librairie ngx-chess-board (sources embarquées)
 docs/
   enonce/         # énoncé OpenClassrooms (PDF)
+  AGENT.md        # architecture du graphe LangGraph
+  EXEMPLES_API.md # positions et requêtes de test
+  GLOSSAIRE.md    # termes échecs / IA / infra
+  POINT_MENTOR.md # choix techniques à discuter
+  TACHES.md       # suivi des tâches par étape
 docker-compose.yml
 .env.example
 ```
@@ -125,7 +163,7 @@ docker compose down -v     # supprime tout
 ## Feuille de route
 
 - [x] Étape 1 – Environnement, structure, docker compose, healthcheck
-- [ ] Étape 2 – Agent LangGraph : `/moves/{fen}` (Lichess) et `/evaluate/{fen}` (Stockfish)
+- [x] Étape 2 – Agent LangGraph : `/moves/{fen}` (Lichess), `/evaluate/{fen}` (Stockfish), `/agent/analyze`
 - [ ] Étape 3 – RAG Wikichess dans Milvus : `/vector-search`
 - [ ] Étape 4 – Vidéos YouTube : `/videos/{opening}`
 - [ ] Étape 5 – Interface Angular avec échiquier et panneau de recommandations

@@ -46,4 +46,4 @@ def get_graph() -> CompiledStateGraph:
 
 def run_agent(fen: str) -> AgentState:
     """Exécute l'agent sur une position. Lève InvalidFenError si la FEN est invalide."""
-    return get_graph().invoke({"fen": fen, "erreurs": []})
+    return get_graph().invoke({"fen": fen, "erreurs": [], "decisions": []})

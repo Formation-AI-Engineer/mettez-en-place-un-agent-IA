@@ -136,6 +136,38 @@ Légende : ✅ validé par le mentor · ❓ à discuter · ⚠️ point de vigil
 - **Alternative** écartée : tout async (httpx.AsyncClient + pymongo async) — plus de complexité sans gain
   mesurable sur un POC.
 
+### 17. FEN dans l'URL : `{fen:path}` + underscores acceptés ❓
+
+- **Problème** : une FEN contient des `/` (coupent le chemin) et des espaces (à encoder).
+- **Décision** : paramètre de chemin `{fen:path}` pour capturer les `/`, espaces en `%20` ou `_`
+  (convention Lichess). L'énoncé écrit `/moves/{fen}`, on le respecte à la lettre.
+- **Alternative** : paramètre de requête `?fen=` (plus simple à encoder) ou POST avec corps JSON
+  (retenu pour `/agent/analyze`, dont l'entrée va grandir).
+
+### 18. `/agent/analyze` répond toujours 200 si la FEN est valide ❓
+
+- **Décision** : les pannes externes (Lichess, Stockfish, LLM) ne font pas échouer la requête ; elles sont
+  consignées dans `erreurs`, `explication_source` vaut `modele` quand le LLM a été remplacé par un texte
+  de secours, et `decisions` trace le chemin suivi. Les routes unitaires `/moves` et `/evaluate`, elles,
+  répondent 503 pour rendre la panne visible.
+- **Pourquoi** : pendant la démo, un quota Groq atteint ou un 429 Lichess ne doit pas afficher une erreur ;
+  l'agent répond avec ce qu'il a.
+- **Question** : ce contrat (200 + `erreurs`) convient-il, ou préférer 206 / 503 partiels ?
+
+### 19. Fidélité du LLM : faits structurés, température 0,3, camps nommés ⚠️
+
+- **Décision** : le LLM reçoit les coups théoriques avec leurs statistiques et l'évaluation Stockfish déjà
+  traduite (« avantage aux Blancs de 0,4 pion »), avec la consigne de ne citer aucun autre coup.
+- **Constat en test réel** : la variante Stockfish alterne les camps ; le modèle a un jour conseillé aux Noirs
+  un coup des Blancs. Corrigé en nommant le camp de chaque coup dans le prompt.
+- **Question** : faut-il une vérification automatique a posteriori (chaque coup SAN cité par le LLM doit
+  figurer dans les faits) ? Simple à faire avec python-chess, non implémenté.
+
+### 20. Journalisation des décisions ✅
+
+- Chaque nœud écrit une ligne lisible (`logger.info`) et l'ajoute à `decisions` dans l'état, renvoyé au
+  client. `LOG_LEVEL` pilote le niveau ; les bibliothèques bavardes (httpx, pymongo) sont limitées à WARNING.
+
 
 - Schéma du graphe à proposer avant implémentation : `analyse_position` → `coups_theoriques` (Lichess)
   → arête conditionnelle « en théorie / hors théorie » → `evaluation_stockfish` → `redaction` (LLM).

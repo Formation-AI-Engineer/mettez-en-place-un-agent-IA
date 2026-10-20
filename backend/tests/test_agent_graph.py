@@ -69,6 +69,8 @@ def test_chemin_en_theorie_ne_lance_pas_stockfish(monkeypatch, llm_factice, serv
     assert "evaluation" not in state and appels == []
     assert state["explication"] == "Explication générée par le faux LLM."
     assert state["explication_source"] == "llm" and state["erreurs"] == []
+    assert len(state["decisions"]) == 3  # analyse, coups théoriques, rédaction
+    assert "en théorie" in state["decisions"][1] and "King's Pawn Game" in state["decisions"][1]
 
 
 def test_chemin_hors_theorie_passe_par_stockfish(monkeypatch, llm_factice):
@@ -93,6 +95,8 @@ def test_panne_lichess_bascule_sur_stockfish(monkeypatch, llm_factice):
 
     assert state["evaluation"]["best_move"] == "Nf3"
     assert state["erreurs"] == ["lichess: 429"]
+    assert any("Lichess indisponible" in d for d in state["decisions"])
+    assert any("evaluation_stockfish" in d for d in state["decisions"])
     assert state["explication"]  # on répond quand même
 
 
