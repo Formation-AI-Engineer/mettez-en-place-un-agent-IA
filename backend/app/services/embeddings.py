@@ -65,5 +65,6 @@ class Embedder:
 
 @lru_cache
 def get_embedder() -> Embedder:
+
     s = get_settings()
     return Embedder(s.embedding_model, s.embedding_query_prefix, s.embedding_passage_prefix)

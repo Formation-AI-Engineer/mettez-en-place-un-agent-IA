@@ -1,0 +1,111 @@
+"""Ingestion des pages Wikichess enregistrées à la main : HTML → MongoDB (brut) → chunks → Milvus.
+
+Usage (dans le conteneur backend) :
+    python scripts/ingest_wikichess.py [--source data/raw/wikichess] [--reset] [--max-words 200]
+"""
+
+import argparse
+import logging
+import sys
+import time
+from datetime import UTC, datetime
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # /app
+
+from app.core.logging import configure_logging  # noqa: E402
+from app.core.mongo import get_database  # noqa: E402
+from app.services.chunking import chunk_text  # noqa: E402
+from app.services.embeddings import get_embedder  # noqa: E402
+from app.services.vector_store import get_vector_store  # noqa: E402
+from app.services.wikichess import parse_article  # noqa: E402
+
+logger = logging.getLogger("ingest")
+MONGO_COLLECTION = "wikichess_articles"
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--source", default="data/raw/wikichess", help="dossier des wikichess_*.html")
+    parser.add_argument("--reset", action="store_true", help="recrée la collection Milvus avant d'insérer")
+    parser.add_argument("--max-words", type=int, default=200)
+    parser.add_argument("--overlap", type=int, default=30)
+    args = parser.parse_args()
+    configure_logging()
+
+    files = sorted(Path(args.source).glob("wikichess_*.html"))
+    if not files:
+        logger.error("aucun fichier wikichess_*.html dans %s (voir docs/INGESTION.md)", args.source)
+        return 1
+    logger.info("%d page(s) à ingérer", len(files))
+
+    embedder, store, mongo = get_embedder(), get_vector_store(), get_database()[MONGO_COLLECTION]
+    store.ensure_collection(reset=args.reset)
+
+    total_chunks = 0
+    for path in files:
+        raw = path.read_bytes().decode("iso-8859-1")
+        article = parse_article(raw, source_url=f"https://ficgs.com/{path.name}")
+        if not article.text:
+            logger.warning("%s : pas de texte explicatif, ignoré", path.name)
+            continue
+
+        chunks = chunk_text(article.text, max_words=args.max_words, overlap_words=args.overlap)
+        t = time.time()
+        vectors = embedder.embed_passages([c.text for c in chunks])
+        rows = [
+            {
+                "article_id": article.article_id,
+                "chunk_index": c.index,
+                "opening": article.opening or "",
+                "eco": article.eco or "",
+                "position_after": article.position_after,
+                "source_url": article.source_url,
+                "text": c.text,
+                "vector": v,
+            }
+            for c, v in zip(chunks, vectors, strict=True)
+        ]
+        store.delete_article(article.article_id)  # réingestion idempotente
+        inserted = store.insert(rows)
+        total_chunks += inserted
+
+        mongo.replace_one(
+            {"_id": article.article_id},
+            {
+                "_id": article.article_id,
+                "opening": article.opening,
+                "eco": article.eco,
+                "position_after": article.position_after,
+                "text": article.text,
+                "contributors": article.contributors,
+                "next_moves": [m.__dict__ for m in article.next_moves],
+                "source_url": article.source_url,
+                "file": path.name,
+                "chunks": len(chunks),
+                "ingested_at": datetime.now(UTC),
+            },
+            upsert=True,
+        )
+        logger.info(
+            "%s : %s [%s] → %d chunk(s), %d mot(s), embeddings en %.1f s",
+            path.name,
+            article.title,
+            article.eco,
+            inserted,
+            len(article.text.split()),
+            time.time() - t,
+        )
+
+    logger.info(
+        "terminé : %d chunks dans Milvus (%s), %d articles dans MongoDB",
+        total_chunks,
+        store.collection,
+        len(files),
+    )
+    logger.info("total en base : %d chunks", store.count())
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

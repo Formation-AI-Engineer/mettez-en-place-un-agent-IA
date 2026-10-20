@@ -1,0 +1,101 @@
+"""Collection Milvus des chunks Wikichess : schéma, insertion, recherche par similarité.
+
+Schéma (une ligne = un chunk) :
+  id (auto) | article_id | chunk_index | opening | eco | position_after | source_url | text | vector
+Métrique IP (produit scalaire) : les vecteurs sont normalisés par le service embeddings,
+le score vaut donc la similarité cosinus (1 = identique).
+"""
+
+import logging
+from dataclasses import dataclass
+from functools import lru_cache
+from typing import Any
+
+from pymilvus import DataType, MilvusClient
+
+from app.core.config import get_settings
+
+logger = logging.getLogger(__name__)
+TEXT_MAX_LENGTH = 4096
+OUTPUT_FIELDS = ["article_id", "chunk_index", "opening", "eco", "position_after", "source_url", "text"]
+
+
+@dataclass(frozen=True)
+class SearchHit:
+    score: float
+    text: str
+    opening: str
+    eco: str
+    article_id: int
+    chunk_index: int
+    position_after: str
+    source_url: str
+
+
+class VectorStore:
+    def __init__(self, uri: str, collection: str, dimension: int, timeout: float = 5.0) -> None:
+        self.collection = collection
+        self.dimension = dimension
+        self.client = MilvusClient(uri=uri, timeout=timeout)
+
+    def ensure_collection(self, reset: bool = False) -> None:
+        if reset and self.client.has_collection(self.collection):
+            self.client.drop_collection(self.collection)
+            logger.info("collection %s supprimée", self.collection)
+        if self.client.has_collection(self.collection):
+            return
+        schema = self.client.create_schema(auto_id=True, enable_dynamic_field=False)
+        schema.add_field("id", DataType.INT64, is_primary=True)
+        schema.add_field("article_id", DataType.INT64)
+        schema.add_field("chunk_index", DataType.INT64)
+        schema.add_field("opening", DataType.VARCHAR, max_length=256)
+        schema.add_field(
+            "opening_lc", DataType.VARCHAR, max_length=256
+        )  # pour le filtre (Milvus : like sensible à la casse)
+        schema.add_field("eco", DataType.VARCHAR, max_length=8)
+        schema.add_field("position_after", DataType.VARCHAR, max_length=256)
+        schema.add_field("source_url", DataType.VARCHAR, max_length=512)
+        schema.add_field("text", DataType.VARCHAR, max_length=TEXT_MAX_LENGTH)
+        schema.add_field("vector", DataType.FLOAT_VECTOR, dim=self.dimension)
+        index = self.client.prepare_index_params()
+        index.add_index(field_name="vector", index_type="AUTOINDEX", metric_type="IP")
+        self.client.create_collection(self.collection, schema=schema, index_params=index)
+        logger.info("collection %s créée (dim %d, métrique IP)", self.collection, self.dimension)
+
+    def insert(self, rows: list[dict[str, Any]]) -> int:
+        if not rows:
+            return 0
+        for r in rows:
+            r.setdefault("opening_lc", r.get("opening", "").lower())
+        result = self.client.insert(self.collection, data=rows)
+        self.client.flush(self.collection)
+        return int(result["insert_count"])
+
+    def delete_article(self, article_id: int) -> None:
+        self.client.delete(self.collection, filter=f"article_id == {article_id}")
+
+    def count(self) -> int:
+        stats = self.client.get_collection_stats(self.collection)
+        return int(stats["row_count"])
+
+    def search(self, vector: list[float], limit: int = 5, opening: str | None = None) -> list[SearchHit]:
+        """Les `limit` chunks les plus proches ; `opening` restreint à une ouverture (sous-chaîne)."""
+        kwargs: dict[str, Any] = {}
+        if opening:
+            safe = opening.replace('"', "").replace("\\", "").lower()
+            kwargs["filter"] = f'opening_lc like "%{safe}%"'
+        results = self.client.search(
+            self.collection, data=[vector], limit=limit, output_fields=OUTPUT_FIELDS, **kwargs
+        )
+        return [
+            SearchHit(score=round(float(hit["distance"]), 4), **{f: hit["entity"][f] for f in OUTPUT_FIELDS})
+            for hit in results[0]
+        ]
+
+
+@lru_cache
+def get_vector_store() -> VectorStore:
+    from app.services.embeddings import get_embedder
+
+    s = get_settings()
+    return VectorStore(s.milvus_uri, s.milvus_collection, get_embedder().dimension)

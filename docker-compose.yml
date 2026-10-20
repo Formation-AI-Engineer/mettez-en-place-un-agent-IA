@@ -20,7 +20,9 @@ services:
     volumes:
       - ./backend/app:/app/app          # rechargement à chaud en développement
       - ./backend/tests:/app/tests      # tests exécutables sans rebuild
+      - ./backend/pyproject.toml:/app/pyproject.toml:ro  # config ruff/pytest à jour sans rebuild
       - ./backend/scripts:/app/scripts  # scripts d'ingestion / bench, modifiables sans rebuild
+      - ./data:/app/data                # pages Wikichess enregistrées à la main (data/raw, ignoré par Git)
       - ./models:/app/models            # cache Hugging Face : le modèle d'embedding n'est téléchargé qu'une fois
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
     depends_on:

@@ -59,13 +59,15 @@ Légende : `[x]` fait · `[ ]` à faire · `[~]` en cours
 
 ## Étape 3 – RAG Wikichess dans Milvus
 
-- [ ] Script `scripts/scrape_wikichess.py` : récupération de 5 à 10 articles (Italienne, Espagnole, Sicilienne, Française, Caro-Kann, Gambit Dame, Anglaise, Scandinave…)
-- [ ] Stockage des documents bruts dans MongoDB (source, URL, date, texte)
-- [ ] Preprocessing et chunking (taille, recouvrement, métadonnées : ouverture, ECO, coups)
+- [x] Source : ficgs.com interdit les robots (`robots.txt`) → pages enregistrées à la main dans `data/raw/wikichess/` (liste et mode d'emploi : `docs/INGESTION.md`)
+- [x] `services/wikichess.py` : analyse d'une page (texte, ECO, ouverture, contributeurs, coups suivants + stats)
+- [x] Stockage des documents bruts dans MongoDB (`wikichess_articles` : source, URL, date, texte, coups)
+- [x] `services/chunking.py` : chunks de ~200 mots par paragraphes, recouvrement 30 mots
 - [x] Test de charge des modèles d'embedding (RAM, vitesse, qualité) → `intfloat/multilingual-e5-small` par défaut, Qwen3 en option (`docs/BENCHMARK_EMBEDDINGS.md`)
 - [x] Service `services/embeddings.py` : chargement paresseux du modèle, préfixes query/passage, vecteurs normalisés
-- [ ] Script `scripts/index_milvus.py` : création collection, index, insertion
-- [ ] `services/vector_store.py` : recherche par similarité, filtrage par métadonnées
+- [x] Script `scripts/ingest_wikichess.py` : HTML → Mongo → chunks → embeddings → Milvus (idempotent, `--reset`)
+- [x] `services/vector_store.py` : schéma, index AUTOINDEX/IP, insertion, recherche, filtre par ouverture
+- [ ] Ingestion réelle des pages enregistrées (en attente des fichiers dans `data/raw/wikichess/`)
 - [ ] `GET /api/v1/vector-search?q=` : retourne les passages pertinents
 - [ ] Nœud `contexte_rag` branché dans le graphe LangGraph
 - [ ] Évaluation manuelle de la pertinence sur 5 requêtes types
