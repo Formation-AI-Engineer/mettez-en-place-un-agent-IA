@@ -113,7 +113,29 @@ Légende : ✅ validé par le mentor · ❓ à discuter · ⚠️ point de vigil
 
 ---
 
-## Étape 2 – Agent LangGraph (à venir)
+## Étape 2 – Agent LangGraph
+
+### 14. Lichess : jeton obligatoire, base « masters » seule, seuil de 10 parties ⚠️
+
+- **Constat** : depuis mars 2026 l'opening explorer répond 401 sans jeton personnel (gratuit, sans scope,
+  https://lichess.org/account/oauth/token). Variable `LICHESS_API_TOKEN`, à documenter pour le mentor.
+- **Décision** : base des parties de maîtres uniquement (la « théorie »), pas la base amateurs en secours.
+  Un coup est « théorique » s'il a été joué dans ≥ 10 parties (`LICHESS_MIN_GAMES`).
+- **Question** : faut-il un secours sur la base amateurs quand les maîtres n'ont rien ?
+
+### 15. Cache MongoDB des appels externes, TTL 24 h ❓
+
+- **Décision** : collection par source (`lichess_cache`…), clé = FEN normalisée, index TTL géré par Mongo.
+  Le cache est un confort : si Mongo tombe, on consigne un avertissement et on appelle l'API.
+- **Question** : 24 h est-il raisonnable ? (la théorie bouge peu, le quota Lichess est serré)
+
+### 16. Services synchrones, routes `def` ✅ (cohérence)
+
+- Stockfish (sous-processus), pymongo (cache) et le graphe LangGraph sont synchrones : le client Lichess
+  l'est aussi (`httpx.Client`). FastAPI exécute les routes `def` dans un threadpool, l'API ne gèle pas.
+- **Alternative** écartée : tout async (httpx.AsyncClient + pymongo async) — plus de complexité sans gain
+  mesurable sur un POC.
+
 
 - Schéma du graphe à proposer avant implémentation : `analyse_position` → `coups_theoriques` (Lichess)
   → arête conditionnelle « en théorie / hors théorie » → `evaluation_stockfish` → `redaction` (LLM).

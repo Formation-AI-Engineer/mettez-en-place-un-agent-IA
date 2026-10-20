@@ -33,6 +33,11 @@ class Settings(BaseSettings):
     # Outils externes
     lichess_explorer_url: str = "https://explorer.lichess.ovh"
     lichess_api_url: str = "https://lichess.org/api"
+    lichess_api_token: str = ""  # jeton personnel (sans scope) : obligatoire pour l'explorer depuis 2026
+    lichess_timeout: float = 5.0  # secondes
+    lichess_min_games: int = 10  # en dessous, un coup n'est pas considéré comme "théorique"
+    lichess_max_moves: int = 8  # nombre de coups théoriques demandés
+    cache_ttl_seconds: int = 86400  # durée de vie du cache MongoDB des appels externes (24 h)
     stockfish_path: str = "/usr/games/stockfish"
     stockfish_depth: int = 15
     youtube_api_key: str = ""
