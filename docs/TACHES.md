@@ -62,7 +62,8 @@ Légende : `[x]` fait · `[ ]` à faire · `[~]` en cours
 - [ ] Script `scripts/scrape_wikichess.py` : récupération de 5 à 10 articles (Italienne, Espagnole, Sicilienne, Française, Caro-Kann, Gambit Dame, Anglaise, Scandinave…)
 - [ ] Stockage des documents bruts dans MongoDB (source, URL, date, texte)
 - [ ] Preprocessing et chunking (taille, recouvrement, métadonnées : ouverture, ECO, coups)
-- [ ] Embeddings avec `Qwen/Qwen3-Embedding-0.6B` (sentence-transformers) ; vérifier la RAM, repli MiniLM documenté si besoin
+- [x] Test de charge des modèles d'embedding (RAM, vitesse, qualité) → `intfloat/multilingual-e5-small` par défaut, Qwen3 en option (`docs/BENCHMARK_EMBEDDINGS.md`)
+- [ ] Service `services/embeddings.py` : chargement paresseux du modèle, préfixes query/passage
 - [ ] Script `scripts/index_milvus.py` : création collection, index, insertion
 - [ ] `services/vector_store.py` : recherche par similarité, filtrage par métadonnées
 - [ ] `GET /api/v1/vector-search?q=` : retourne les passages pertinents

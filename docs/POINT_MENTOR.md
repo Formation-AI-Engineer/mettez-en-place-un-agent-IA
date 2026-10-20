@@ -22,12 +22,16 @@ Légende : ✅ validé par le mentor · ❓ à discuter · ⚠️ point de vigil
 - **Questions** : le choix d'un provider cloud gratuit est-il acceptable pour la démo ? Faut-il prévoir
   une bascule automatique si le quota Groq est atteint ?
 
-### 2. Embeddings : `Qwen/Qwen3-Embedding-0.6B` ⚠️
+### 2. Embeddings : `intfloat/multilingual-e5-small` par défaut, Qwen3 en option ❓
 
-- **Décision** : modèle cité par l'énoncé, exécuté en local (sentence-transformers, CPU).
-- **Risque** : ~1,2 Go de RAM en plus de Milvus (~1 Go) sur une machine de 7,6 Go.
-- **Repli documenté** : `all-MiniLM-L6-v2` (90 Mo, 384 dimensions) si la RAM ne suit pas à l'étape 3.
-- **Question** : un repli vers un modèle plus petit est-il acceptable, ou l'énoncé exige-t-il Qwen ?
+- **Mesuré** (`docs/BENCHMARK_EMBEDDINGS.md`, CPU i7-1165G7, 7,6 Go) : Qwen3-Embedding-0.6B = 2,7 Go de RAM
+  en fp32, 3 à 9 s par phrase, 16 à 23 s par chunk ; la machine part en swap. e5-small = 1 Go, 80 ms par
+  phrase, 0,3 s par chunk, multilingue (les articles Wikichess sont en français), 512 tokens de contexte.
+- **Décision** : e5-small par défaut avec ses préfixes `query:` / `passage:` ; Qwen3 reste sélectionnable
+  par `EMBEDDING_MODEL` (l'énoncé le cite « par exemple », en demandant un modèle « léger »).
+- **Écarté** : `all-MiniLM-L6-v2` (anglais seulement) ; `paraphrase-multilingual-MiniLM-L12-v2` (128 tokens
+  max, chunks tronqués, classement moins bon sur l'exemple).
+- **Question** : ce choix justifié par la mesure convient-il, ou faut-il garder Qwen3 malgré la lenteur ?
 
 ### 3. Rôle de MongoDB ❓
 

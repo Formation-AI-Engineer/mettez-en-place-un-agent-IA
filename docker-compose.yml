@@ -14,11 +14,14 @@ services:
       MONGO_URI: mongodb://${MONGO_INITDB_ROOT_USERNAME:-chess}:${MONGO_INITDB_ROOT_PASSWORD:-chess}@mongo:27017
       MILVUS_URI: http://milvus:19530
       OLLAMA_BASE_URL: http://ollama:11434
+      HF_HOME: /app/models
     ports:
       - "${BACKEND_PORT:-8000}:8000"
     volumes:
       - ./backend/app:/app/app          # rechargement à chaud en développement
       - ./backend/tests:/app/tests      # tests exécutables sans rebuild
+      - ./backend/scripts:/app/scripts  # scripts d'ingestion / bench, modifiables sans rebuild
+      - ./models:/app/models            # cache Hugging Face : le modèle d'embedding n'est téléchargé qu'une fois
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
     depends_on:
       mongo:

@@ -153,6 +153,9 @@ docker-compose.yml
 ## Persistance des données
 
 Les données vivent dans des volumes Docker nommés (`mongo_data`, `milvus_data`, `etcd_data`, `minio_data`).
+Le modèle d'embedding (`EMBEDDING_MODEL`, par défaut `intfloat/multilingual-e5-small`, ≈ 470 Mo) est
+téléchargé au premier usage dans `./models/` (ignoré par Git), monté dans le conteneur backend.
+Choix mesuré : [docs/BENCHMARK_EMBEDDINGS.md](docs/BENCHMARK_EMBEDDINGS.md).
 
 ```bash
 docker volume ls | grep chess-opening-agent

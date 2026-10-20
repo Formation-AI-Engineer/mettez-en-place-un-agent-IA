@@ -42,8 +42,10 @@ class Settings(BaseSettings):
     stockfish_depth: int = 15
     youtube_api_key: str = ""
 
-    # Embeddings
-    embedding_model: str = "Qwen/Qwen3-Embedding-0.6B"
+    # Embeddings (RAG) — voir docs/BENCHMARK_EMBEDDINGS.md
+    embedding_model: str = "intfloat/multilingual-e5-small"
+    embedding_query_prefix: str = "query: "  # préfixes attendus par les modèles e5 ("" pour Qwen3)
+    embedding_passage_prefix: str = "passage: "
 
     @property
     def cors_origins_list(self) -> list[str]:
