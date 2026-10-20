@@ -1,0 +1,47 @@
+# Client HTTP de PyCharm : cliquer sur ▶ à côté d'une requête.
+# Voir docs/EXEMPLES_API.md pour la liste des positions et ce qu'on attend.
+
+@host = http://localhost:8000
+@e4 = rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR_b_KQkq_e3_0_1
+@italienne = r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R_b_KQkq_-_3_3
+@hors_theorie = rnbqkbnr/1ppppppp/8/p6P/8/8/PPPPPPP1/RNBQKBNR_b_KQkq_-_0_2
+@mat_en_1 = 6k1/5ppp/8/8/8/8/5PPP/R5K1_w_-_-_0_1
+
+### Santé
+GET {{host}}/api/v1/healthcheck
+
+### Coups théoriques après 1. e4
+GET {{host}}/api/v1/moves/{{e4}}
+
+### Coups théoriques, Italienne
+GET {{host}}/api/v1/moves/{{italienne}}
+
+### Hors théorie : in_theory false
+GET {{host}}/api/v1/moves/{{hors_theorie}}
+
+### FEN invalide : 422
+GET {{host}}/api/v1/moves/pas/une/fen
+
+### Évaluation Stockfish, profondeur 12
+GET {{host}}/api/v1/evaluate/{{e4}}?depth=12
+
+### Mat en 1 : mate_in 1, Ra8#
+GET {{host}}/api/v1/evaluate/{{mat_en_1}}
+
+### Agent complet, chemin "en théorie"
+POST {{host}}/api/v1/agent/analyze
+Content-Type: application/json
+
+{"fen": "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3"}
+
+### Agent complet, chemin "hors théorie" (Stockfish)
+POST {{host}}/api/v1/agent/analyze
+Content-Type: application/json
+
+{"fen": "rnbqkbnr/1ppppppp/8/p6P/8/8/PPPPPPP1/RNBQKBNR b KQkq - 0 2"}
+
+### Agent, partie terminée (mat du berger)
+POST {{host}}/api/v1/agent/analyze
+Content-Type: application/json
+
+{"fen": "r1bqkb1r/pppp1Qpp/2n2n2/4p3/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 0 4"}
