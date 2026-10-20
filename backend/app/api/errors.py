@@ -1,0 +1,36 @@
+"""Traduction des exceptions métier en réponses HTTP, enregistrée une fois dans main.py.
+
+Les routes restent minces : elles appellent un service et laissent remonter ses exceptions.
+- FEN invalide → 422 (donnée d'entrée incorrecte)
+- service externe indisponible (Lichess, Stockfish) → 503, avec Retry-After quand Lichess limite le débit
+"""
+
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+
+from app.services.chess_utils import InvalidFenError
+from app.services.lichess import LichessError, LichessRateLimited
+from app.services.stockfish import StockfishUnavailableError
+
+
+def _json(status: int, detail: str, headers: dict[str, str] | None = None) -> JSONResponse:
+    return JSONResponse(status_code=status, content={"detail": detail}, headers=headers)
+
+
+async def invalid_fen_handler(_: Request, exc: InvalidFenError) -> JSONResponse:
+    return _json(422, str(exc))
+
+
+async def lichess_handler(_: Request, exc: LichessError) -> JSONResponse:
+    headers = {"Retry-After": "60"} if isinstance(exc, LichessRateLimited) else None
+    return _json(503, f"Lichess indisponible : {exc}", headers)
+
+
+async def stockfish_handler(_: Request, exc: StockfishUnavailableError) -> JSONResponse:
+    return _json(503, f"Stockfish indisponible : {exc}")
+
+
+def register_exception_handlers(app: FastAPI) -> None:
+    app.add_exception_handler(InvalidFenError, invalid_fen_handler)
+    app.add_exception_handler(LichessError, lichess_handler)
+    app.add_exception_handler(StockfishUnavailableError, stockfish_handler)

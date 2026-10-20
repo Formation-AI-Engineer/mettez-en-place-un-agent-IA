@@ -56,7 +56,9 @@ def build_user_prompt(state: dict[str, Any]) -> str:
             score = "non disponible"
         lines.append(f"Évaluation Stockfish (profondeur {ev.get('depth')}) : {score}.")
         if ev.get("best_move"):
-            pv = " ".join(ev.get("pv", [])[:6])
+            # La variante alterne les camps : on les nomme pour ne pas attribuer un coup au mauvais camp.
+            camps = ("Noirs", "Blancs") if state.get("trait") == "black" else ("Blancs", "Noirs")
+            pv = ", ".join(f"{coup} ({camps[i % 2]})" for i, coup in enumerate(ev.get("pv", [])[:6]))
             lines.append(f"Meilleur coup selon Stockfish : {ev['best_move']} (suite prévue : {pv}).")
         lines.append("Explique simplement qui est mieux et pourquoi le coup proposé est bon.")
 

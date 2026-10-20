@@ -44,16 +44,16 @@ Légende : `[x]` fait · `[ ]` à faire · `[~]` en cours
 - [ ] Journalisation des décisions du graphe (quelle source a été choisie et pourquoi)
 
 ### API
-- [ ] `GET /api/v1/moves/{fen}` : coups théoriques Lichess
-- [ ] `GET /api/v1/evaluate/{fen}` : évaluation Stockfish
-- [ ] `POST /api/v1/agent/analyze` : exécution complète du graphe
-- [ ] FEN passée en path param : encodage URL des `/` géré (ou query param documenté)
-- [ ] Erreurs propres : FEN invalide → 422, API externe en panne → 503 avec message
+- [x] `GET /api/v1/moves/{fen}` : coups théoriques Lichess
+- [x] `GET /api/v1/evaluate/{fen}` : évaluation Stockfish (paramètre `depth` optionnel)
+- [x] `POST /api/v1/agent/analyze` : exécution complète du graphe
+- [x] FEN passée en path param `{fen:path}` : `/` capturés, espaces en `%20` ou `_`
+- [x] Erreurs propres : FEN invalide → 422, API externe en panne → 503 avec message (Retry-After si 429)
 
 ### Qualité
-- [ ] Tests unitaires services (mocks httpx) et test d'intégration Stockfish
-- [ ] Logique métier séparée de la logique API (routes fines, services testables)
-- [ ] Documentation Swagger des endpoints
+- [x] Tests unitaires services (MockTransport httpx, doublures), graphe, routes ; tests réels Stockfish/Lichess/LLM ignorés sans clés
+- [x] Logique métier séparée de la logique API (routes fines, services testables, gestionnaires d'exceptions centralisés)
+- [x] Documentation Swagger des endpoints (résumés, docstrings, exemples)
 
 ---
 
