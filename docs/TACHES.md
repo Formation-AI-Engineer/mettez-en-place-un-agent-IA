@@ -68,10 +68,10 @@ Légende : `[x]` fait · `[ ]` à faire · `[~]` en cours
 - [x] Script `scripts/ingest_wikichess.py` : HTML → Mongo → chunks → embeddings → Milvus (idempotent, `--reset`)
 - [x] `services/vector_store.py` : schéma, index AUTOINDEX/IP, insertion, recherche, filtre par ouverture
 - [x] Ingestion réelle : 15 pages → 15 chunks dans Milvus, lignes complètes + FEN reconstituées (14/15), en-tête de chunk (`docs/INGESTION.md`)
-- [ ] `GET /api/v1/vector-search?q=` : retourne les passages pertinents
+- [x] `GET /api/v1/vector-search?q=&opening=&limit=` : service `retrieval.py`, 503 si Milvus absent, tests avec doubles + test réel
 - [ ] Nœud `contexte_rag` branché dans le graphe LangGraph
 - [x] Évaluation manuelle de la pertinence sur 7 requêtes (3 en tête, 1 absente ; mieux en anglais) → le nœud RAG cherchera par FEN puis par ouverture avant le vectoriel (`docs/INGESTION.md`)
-- [ ] Connexion FastAPI ↔ Milvus dans le réseau Docker vérifiée
+- [x] Connexion FastAPI ↔ Milvus dans le réseau Docker vérifiée (`http://milvus:19530` depuis le conteneur backend, route et script d'ingestion)
 
 ---
 

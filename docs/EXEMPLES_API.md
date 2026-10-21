@@ -91,11 +91,55 @@ Champs utiles pour comprendre ce qui s'est passé :
 - `explication_source` : `llm` ou `modele` (texte de secours si le LLM n'a pas répondu) ;
 - `erreurs` : pannes rencontrées (`lichess: …`, `stockfish: …`, `llm: …`).
 
+## Recherche vectorielle (Wikichess dans Milvus)
+
+Nécessite d'avoir ingéré les pages (`docs/INGESTION.md`). Les textes sont en anglais : une question en
+anglais, ou le nom anglais de l'ouverture, donne de meilleurs résultats qu'une question en français.
+
+```bash
+# Passages les plus proches d'une question (score = similarité cosinus, 1 = identique)
+curl -s "localhost:8000/api/v1/vector-search?q=Italian%20Game&limit=3"
+
+# Filtre sur le nom d'ouverture (sous-chaîne, insensible à la casse) : ici les trois Siciliennes
+curl -s "localhost:8000/api/v1/vector-search?q=plan%20des%20Noirs&opening=sicilian"
+
+# Question trop courte (moins de 2 caractères) ou limit hors de 1..20 → 422
+curl -s -o /dev/null -w "%{http_code}\n" "localhost:8000/api/v1/vector-search?q=a"
+```
+
+Chaque résultat contient le texte du chunk (précédé de son en-tête « ouverture (ECO) after coups »),
+l'ouverture, le code ECO, la ligne complète, la FEN de la position, l'article et l'URL source ficgs.com.
+Exemple de réponse (abrégée) :
+
+```json
+{
+  "query": "Italian Game",
+  "opening": null,
+  "count": 3,
+  "results": [
+    {
+      "score": 0.8277,
+      "text": "King's pawn game (ECO C50) after 1. e4 e5 2. Nf3 Nc6 3. Bc4.\nThe Italian Game is a chess opening...",
+      "opening": "King's pawn game",
+      "eco": "C50",
+      "line": "1. e4 e5 2. Nf3 Nc6 3. Bc4",
+      "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3",
+      "article_id": 45,
+      "chunk_index": 0,
+      "source_url": "https://ficgs.com/wikichess_45.html"
+    }
+  ]
+}
+```
+
 ## Simuler des pannes
 
 ```bash
 docker compose stop mongo        # le cache disparaît, l'API continue (avertissement dans les logs)
 docker compose start mongo
+
+docker compose stop milvus       # /vector-search → 503 "Milvus indisponible"
+docker compose start milvus      # (le conteneur met ~1 min à redevenir sain)
 
 # Jeton Lichess invalide : mettre LICHESS_API_TOKEN=xxx dans .env, puis
 docker compose up -d backend     # /moves → 503, /agent/analyze → 200 avec erreurs ["lichess: ..."] et Stockfish

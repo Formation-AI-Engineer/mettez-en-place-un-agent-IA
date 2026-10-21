@@ -80,6 +80,7 @@ Pour le mode local : `docker compose --profile local-llm up --build`, puis `dock
 | `GET /api/v1/healthcheck` | état de l'API et de ses dépendances (MongoDB, Milvus, Stockfish) |
 | `GET /api/v1/moves/{fen}` | coups théoriques joués par les maîtres (Lichess), nom et code ECO de l'ouverture |
 | `GET /api/v1/evaluate/{fen}?depth=15` | évaluation Stockfish : centipions ou mat en N, meilleur coup, variante |
+| `GET /api/v1/vector-search?q=...&opening=&limit=5` | passages Wikichess les plus proches d'une question (Milvus), avec ligne, FEN et URL source |
 | `POST /api/v1/agent/analyze` `{"fen": "..."}` | analyse complète par l'agent LangGraph, avec explication rédigée par le LLM |
 
 La FEN se passe dans l'URL avec les espaces remplacés par `_` (ou `%20`). FEN invalide → 422 ;

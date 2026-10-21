@@ -45,3 +45,12 @@ POST {{host}}/api/v1/agent/analyze
 Content-Type: application/json
 
 {"fen": "r1bqkb1r/pppp1Qpp/2n2n2/4p3/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 0 4"}
+
+### Recherche vectorielle Wikichess : l'Italienne (article 45) attendue en tête
+GET {{host}}/api/v1/vector-search?q=Italian Game&limit=3
+
+### Recherche filtrée sur une ouverture (sous-chaîne du nom, insensible à la casse)
+GET {{host}}/api/v1/vector-search?q=plan des Noirs&opening=sicilian
+
+### Question trop courte → 422
+GET {{host}}/api/v1/vector-search?q=a

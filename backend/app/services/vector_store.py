@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from typing import Any
 
-from pymilvus import DataType, MilvusClient
+from pymilvus import DataType, MilvusClient, MilvusException
 
 from app.core.config import get_settings
 
@@ -29,6 +29,10 @@ OUTPUT_FIELDS = [
     "source_url",
     "text",
 ]
+
+
+class VectorStoreUnavailableError(RuntimeError):
+    """Milvus injoignable ou collection absente : traduit en 503 par l'API."""
 
 
 @dataclass(frozen=True)
@@ -49,7 +53,18 @@ class VectorStore:
     def __init__(self, uri: str, collection: str, dimension: int, timeout: float = 5.0) -> None:
         self.collection = collection
         self.dimension = dimension
-        self.client = MilvusClient(uri=uri, timeout=timeout)
+        self._uri, self._timeout = uri, timeout
+        self._client: MilvusClient | None = None
+
+    @property
+    def client(self) -> MilvusClient:
+        """Connexion ouverte au premier usage : un Milvus arrêté ne doit pas empêcher l'API de démarrer."""
+        if self._client is None:
+            try:
+                self._client = MilvusClient(uri=self._uri, timeout=self._timeout)
+            except MilvusException as exc:
+                raise VectorStoreUnavailableError(str(exc.message or exc)) from exc
+        return self._client
 
     def ensure_collection(self, reset: bool = False) -> None:
         if reset and self.client.has_collection(self.collection):
@@ -93,22 +108,46 @@ class VectorStore:
 
     def count(self) -> int:
         # get_collection_stats compte aussi les lignes supprimées non compactées : on compte réellement
-        rows = self.client.query(self.collection, filter="id >= 0", output_fields=["count(*)"])
+        rows = self._guard(self.client.query, self.collection, filter="id >= 0", output_fields=["count(*)"])
         return int(rows[0]["count(*)"]) if rows else 0
 
     def search(self, vector: list[float], limit: int = 5, opening: str | None = None) -> list[SearchHit]:
         """Les `limit` chunks les plus proches ; `opening` restreint à une ouverture (sous-chaîne)."""
         kwargs: dict[str, Any] = {}
         if opening:
-            safe = opening.replace('"', "").replace("\\", "").lower()
-            kwargs["filter"] = f'opening_lc like "%{safe}%"'
-        results = self.client.search(
-            self.collection, data=[vector], limit=limit, output_fields=OUTPUT_FIELDS, **kwargs
+            kwargs["filter"] = f'opening_lc like "%{_safe(opening).lower()}%"'
+        results = self._guard(
+            self.client.search,
+            self.collection,
+            data=[vector],
+            limit=limit,
+            output_fields=OUTPUT_FIELDS,
+            **kwargs,
         )
         return [
             SearchHit(score=round(float(hit["distance"]), 4), **{f: hit["entity"][f] for f in OUTPUT_FIELDS})
             for hit in results[0]
         ]
+
+    def find_by_fen(self, fen: str) -> list[SearchHit]:
+        """Les chunks de l'article décrivant exactement cette position (score 1 : correspondance exacte)."""
+        rows = self._guard(
+            self.client.query, self.collection, filter=f'fen == "{_safe(fen)}"', output_fields=OUTPUT_FIELDS
+        )
+        rows = sorted(rows, key=lambda r: (r["article_id"], r["chunk_index"]))
+        return [SearchHit(score=1.0, **{f: r[f] for f in OUTPUT_FIELDS}) for r in rows]
+
+    @staticmethod
+    def _guard(fn, *args, **kwargs):
+        try:
+            return fn(*args, **kwargs)
+        except MilvusException as exc:
+            raise VectorStoreUnavailableError(str(exc.message or exc)) from exc
+
+
+def _safe(value: str) -> str:
+    """Valeur insérée dans un filtre Milvus : on retire guillemets et antislashs."""
+    return value.replace('"', "").replace("\\", "")
 
 
 @lru_cache

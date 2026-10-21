@@ -2,7 +2,8 @@
 
 Les routes restent minces : elles appellent un service et laissent remonter ses exceptions.
 - FEN invalide → 422 (donnée d'entrée incorrecte)
-- service externe indisponible (Lichess, Stockfish) → 503, avec Retry-After quand Lichess limite le débit
+- service externe indisponible (Lichess, Stockfish, Milvus) → 503, avec Retry-After quand Lichess
+  limite le débit
 """
 
 from fastapi import FastAPI, Request
@@ -11,6 +12,7 @@ from fastapi.responses import JSONResponse
 from app.services.chess_utils import InvalidFenError
 from app.services.lichess import LichessError, LichessRateLimited
 from app.services.stockfish import StockfishUnavailableError
+from app.services.vector_store import VectorStoreUnavailableError
 
 
 def _json(status: int, detail: str, headers: dict[str, str] | None = None) -> JSONResponse:
@@ -30,7 +32,12 @@ async def stockfish_handler(_: Request, exc: StockfishUnavailableError) -> JSONR
     return _json(503, f"Stockfish indisponible : {exc}")
 
 
+async def vector_store_handler(_: Request, exc: VectorStoreUnavailableError) -> JSONResponse:
+    return _json(503, f"Milvus indisponible : {exc}")
+
+
 def register_exception_handlers(app: FastAPI) -> None:
     app.add_exception_handler(InvalidFenError, invalid_fen_handler)
     app.add_exception_handler(LichessError, lichess_handler)
     app.add_exception_handler(StockfishUnavailableError, stockfish_handler)
+    app.add_exception_handler(VectorStoreUnavailableError, vector_store_handler)

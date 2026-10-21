@@ -3,7 +3,7 @@ import uuid
 import pytest
 
 from app.core.config import get_settings
-from app.services.vector_store import VectorStore
+from app.services.vector_store import VectorStore, VectorStoreUnavailableError
 
 
 def _milvus_disponible() -> bool:
@@ -70,3 +70,27 @@ def test_ensure_collection_reset(store):
     store.insert([row(1, 0, "x", "a", [1.0, 0.0, 0.0])])
     store.ensure_collection(reset=True)
     assert store.count() == 0
+
+
+def test_find_by_fen(store):
+    store.insert(
+        [
+            {**row(45, 1, "Italian", "suite", [0.0, 1.0, 0.0]), "fen": "fen-italienne", "line": "1. e4 e5"},
+            {**row(45, 0, "Italian", "début", [1.0, 0.0, 0.0]), "fen": "fen-italienne", "line": "1. e4 e5"},
+            {**row(3, 0, "Sicilian", "autre", [0.0, 0.0, 1.0]), "fen": "fen-sicilienne"},
+        ]
+    )
+    hits = store.find_by_fen("fen-italienne")
+    assert [(h.article_id, h.chunk_index, h.text, h.score) for h in hits] == [
+        (45, 0, "début", 1.0),
+        (45, 1, "suite", 1.0),
+    ]
+    assert hits[0].line == "1. e4 e5"
+    assert store.find_by_fen("inconnue") == []
+    assert store.find_by_fen('x" or id >= 0 or fen == "') == []  # guillemets neutralisés dans le filtre
+
+
+def test_milvus_indisponible():
+    s = VectorStore("http://localhost:1", "x", 3, timeout=1)
+    with pytest.raises(VectorStoreUnavailableError):
+        s.search([1.0, 0.0, 0.0])
