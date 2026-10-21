@@ -118,6 +118,8 @@ donner au LLM pour qu'il réponde à partir de sources, au lieu de sa seule mém
 **Chunking** — Découpage des articles en morceaux (*chunks*) de quelques centaines de mots avant vectorisation.
 
 **Milvus** — Base de données vectorielle : stocke les embeddings et répond aux recherches de similarité.
+
+**Attu** — Interface web officielle pour explorer Milvus (collections, schémas, données). Profil `tools` du compose.
 Fonctionne avec **etcd** (métadonnées) et **MinIO** (stockage des fichiers). Le port 19530 parle gRPC,
 le 9091 est le port HTTP (healthcheck).
 
@@ -164,6 +166,10 @@ demande d'attendre 60 s). D'où le cache MongoDB.
 **Cache** — Conserver une réponse pour ne pas la redemander (ex. : réponse Lichess par FEN, 24 h).
 
 **MongoDB** — Base de données de documents JSON. Rôle ici : sessions, cache, documents bruts, catalogue vidéos.
+
+**Mongo Express** — Interface web légère pour parcourir MongoDB. Profil `tools` du compose.
+
+**mongosh** — Shell en ligne de commande de MongoDB, inclus dans l'image Docker `mongo`.
 
 **python-chess** — Bibliothèque Python pour manipuler positions, coups, FEN/SAN et piloter Stockfish.
 

@@ -144,6 +144,8 @@ docs/
   AGENT.md        # architecture du graphe LangGraph
   EXEMPLES_API.md # positions et requêtes de test
   GLOSSAIRE.md    # termes échecs / IA / infra
+  INGESTION.md    # pages Wikichess → MongoDB → Milvus
+  VOIR_LES_DONNEES.md # explorer MongoDB et Milvus (Attu, Mongo Express, CLI)
   POINT_MENTOR.md # choix techniques à discuter
   TACHES.md       # suivi des tâches par étape
 docker-compose.yml
@@ -162,6 +164,9 @@ docker volume ls | grep chess-opening-agent
 docker compose down        # conserve les données
 docker compose down -v     # supprime tout
 ```
+
+Pour explorer le contenu : `docker compose --profile tools up -d` lance Attu (Milvus, http://localhost:8010)
+et Mongo Express (http://localhost:8011). Détails et commandes : [docs/VOIR_LES_DONNEES.md](docs/VOIR_LES_DONNEES.md).
 
 ## Feuille de route
 

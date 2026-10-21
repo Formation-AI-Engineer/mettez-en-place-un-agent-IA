@@ -140,6 +140,35 @@ services:
       - ollama_data:/root/.ollama
     restart: unless-stopped
 
+  # ---------------- Interfaces d'exploration des données (optionnel) ----------------
+  # docker compose --profile tools up -d   →  Attu : http://localhost:8010   Mongo Express : http://localhost:8011
+  attu:
+    image: zilliz/attu:v2.6
+    container_name: chess-attu
+    profiles: ["tools"]
+    environment:
+      MILVUS_URL: milvus:19530
+    ports:
+      - "8010:3000"
+    depends_on:
+      milvus:
+        condition: service_healthy
+    restart: unless-stopped
+
+  mongo-express:
+    image: mongo-express:1.0
+    container_name: chess-mongo-express
+    profiles: ["tools"]
+    environment:
+      ME_CONFIG_MONGODB_URL: mongodb://${MONGO_INITDB_ROOT_USERNAME:-chess}:${MONGO_INITDB_ROOT_PASSWORD:-chess}@mongo:27017
+      ME_CONFIG_BASICAUTH: "false"
+    ports:
+      - "8011:8081"
+    depends_on:
+      mongo:
+        condition: service_healthy
+    restart: unless-stopped
+
 # Volumes nommés : les données survivent à `docker compose down` (pas à `down -v`).
 volumes:
   mongo_data:
