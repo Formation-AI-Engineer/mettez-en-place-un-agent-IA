@@ -1,7 +1,7 @@
 # Agent LangGraph – architecture
 
-Orchestration **déterministe** : le code décide quels outils appeler (Lichess, Stockfish), le LLM n'intervient
-qu'à la fin pour rédiger l'explication à partir de faits structurés. Le LLM ne recopie jamais la FEN et ne
+Orchestration **déterministe** : le code décide quels outils appeler (Lichess, Milvus, Stockfish), le LLM
+n'intervient qu'à la fin pour rédiger l'explication à partir de faits structurés. Le LLM ne recopie jamais la FEN et ne
 choisit jamais un outil (voir `POINT_MENTOR.md`, point 1).
 
 ## Graphe
@@ -11,14 +11,16 @@ graph TD;
     __start__([START]):::first
     analyse_position(analyse_position<br/>valide la FEN, trait, n° de coup)
     coups_theoriques(coups_theoriques<br/>Lichess masters + cache Mongo)
+    contexte_rag(contexte_rag<br/>Wikichess dans Milvus : FEN, ECO, vecteur)
     evaluation_stockfish(evaluation_stockfish<br/>score, meilleur coup, variante)
     redaction(redaction<br/>LLM, texte de secours si panne)
     __end__([END]):::last
     __start__ --> analyse_position;
     analyse_position -. partie terminée .-> redaction;
     analyse_position -. sinon .-> coups_theoriques;
-    coups_theoriques -. en théorie .-> redaction;
+    coups_theoriques -. en théorie .-> contexte_rag;
     coups_theoriques -. hors théorie .-> evaluation_stockfish;
+    contexte_rag --> redaction;
     evaluation_stockfish --> redaction;
     redaction --> __end__;
     classDef default fill:#f2f0ff,line-height:1.2
@@ -36,7 +38,8 @@ Diagramme généré par `get_graph().get_graph().draw_mermaid()` (les libellés 
 | `trait`, `numero_coup`, `partie_terminee` | `analyse_position` | |
 | `ouverture`, `coups_theoriques`, `en_theorie` | `coups_theoriques` | nom/ECO, coups ≥ `LICHESS_MIN_GAMES` parties |
 | `evaluation` | `evaluation_stockfish` | `score_cp`, `mate_in`, `best_move`, `pv` |
-| `contexte`, `videos` | étapes 3 et 4 | |
+| `contexte`, `contexte_mode` | `contexte_rag` | passages Wikichess (texte, ouverture, ECO, ligne, URL, score) ; palier : `fen`, `eco`, `vectoriel`, `aucun` |
+| `videos` | étape 4 | |
 | `explication`, `explication_source` | `redaction` | texte ; `llm` ou `modele` (secours) |
 | `erreurs` | tous | liste cumulative (reducer `operator.add`) |
 
@@ -49,13 +52,33 @@ Aucune panne externe n'interrompt le graphe :
 | FEN invalide | `InvalidFenError` → l'API répond 422 (seule erreur bloquante) |
 | Lichess (401, 429, timeout) | `en_theorie = False`, erreur consignée, bascule sur Stockfish |
 | Stockfish absent | `evaluation = None`, erreur consignée, rédaction avec ce qu'on a |
+| Milvus ou modèle d'embedding absent | `contexte = []`, erreur `rag: ...` consignée, rédaction sans extrait |
 | LLM (quota, clé, réseau) | texte de secours construit par `fallback_explanation`, `explication_source = "modele"` |
+
+## Nœud `contexte_rag` : trois paliers
+
+Le nœud ne tourne que si la position est **en théorie** (Lichess a nommé l'ouverture) : hors théorie, il n'y a
+pas d'article à chercher et Stockfish prend le relais. Il cherche dans Milvus (`services/retrieval.py`) :
+
+| Palier | Comment | Quand ça marche |
+|---|---|---|
+| `fen` | l'article décrit exactement la position (comparaison des 4 premiers champs de la FEN) | la position est une des pages ingérées (ex. Italienne après 3. Bc4) |
+| `eco` | articles portant le code ECO fourni par Lichess | même famille : Giuoco Piano (C50) → article de l'Italienne (C50) |
+| `vectoriel` | similarité entre le nom anglais de l'ouverture (Lichess) et les passages, score ≥ `RAG_MIN_SCORE` **et** même volume ECO (même lettre) | Ruy Lopez: Morphy Defense (C70) → article Ruy Lopez (C60) |
+| `aucun` | rien d'assez proche | Indian Defense (A45) : aucune page sur 1. d4 Nf6 |
+
+Pourquoi FEN et ECO avant le vecteur : avec 15 passages courts tous sur le même sujet et un modèle
+d'embedding léger, les scores entre ouvertures différentes sont serrés (0,80 à 0,83) ; l'article de la
+Scandinave remontait pour la Ruy Lopez ou l'Indienne. Le filtre par volume ECO élimine ces faux amis.
+Au plus `RAG_MAX_PASSAGES` passages (défaut 2), un seul chunk par article.
 
 ## Prompt (`app/agent/prompts.py`)
 
 - **Système** : entraîneur bienveillant, français, 4 à 6 phrases, « ne cite jamais un coup qui n'est pas dans la liste ».
-- **Utilisateur** : FEN, trait, ouverture, coups théoriques avec statistiques (5 max), évaluation Stockfish
-  traduite en langage courant (« avantage aux Blancs de 0,4 pion », « mat en 2 »), consigne finale.
+- **Utilisateur** : FEN, trait, ouverture, coups théoriques avec statistiques (5 max), extraits Wikichess
+  (en anglais, avec le nom de l'ouverture et la ligne de coups, à expliquer en français sans recopier),
+  évaluation Stockfish traduite en langage courant (« avantage aux Blancs de 0,4 pion », « mat en 2 »),
+  consigne finale. Le vocabulaire français des pièces est rappelé (fou, pas « évêque »).
 
 ## Exécution
 

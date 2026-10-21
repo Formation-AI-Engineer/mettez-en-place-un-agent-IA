@@ -26,8 +26,11 @@ class AgentState(TypedDict, total=False):
     # evaluation_stockfish
     evaluation: dict[str, Any] | None
 
-    # Étapes 3 et 4
-    contexte: list[str]
+    # contexte_rag (Wikichess dans Milvus)
+    contexte: list[dict[str, Any]]  # passages : article_id, opening, eco, line, source_url, text, score, mode
+    contexte_mode: str  # "fen" | "eco" | "vectoriel" | "aucun"
+
+    # Étape 4
     videos: list[dict[str, Any]]
 
     # redaction (LLM)

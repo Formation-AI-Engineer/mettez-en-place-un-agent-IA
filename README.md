@@ -90,12 +90,13 @@ et `backend/requests.http` (client HTTP de PyCharm).
 ### Agent
 
 ```
-analyse_position → coups_theoriques (Lichess) ─┬─ en théorie ──→ redaction (LLM)
+analyse_position → coups_theoriques (Lichess) ─┬─ en théorie ──→ contexte_rag (Wikichess/Milvus) → redaction (LLM)
                                                └─ hors théorie → evaluation_stockfish → redaction
 ```
 
 L'orchestration est déterministe : le code choisit la source, le LLM ne fait que rédiger à partir de faits
-structurés et ne manipule jamais la FEN. Toute panne externe est consignée dans `erreurs` et l'agent répond
+structurés et ne manipule jamais la FEN. Le contexte Wikichess est cherché par position exacte (FEN), puis
+par code ECO, puis par similarité vectorielle ; le champ `contexte_mode` de la réponse dit quel palier a servi. Toute panne externe est consignée dans `erreurs` et l'agent répond
 quand même (texte de secours si le LLM est indisponible). Le champ `decisions` de la réponse trace le chemin
 suivi. Détails : [docs/AGENT.md](docs/AGENT.md).
 

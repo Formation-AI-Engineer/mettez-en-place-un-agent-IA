@@ -21,7 +21,8 @@ class AnalyzeResponse(BaseModel):
     coups_theoriques: list[dict[str, Any]] = []
     en_theorie: bool | None = None
     evaluation: dict[str, Any] | None = None
-    contexte: list[str] = []
+    contexte: list[dict[str, Any]] = []  # passages Wikichess (texte, ouverture, ligne, URL source)
+    contexte_mode: str | None = None  # fen | eco | vectoriel | aucun
     videos: list[dict[str, Any]] = []
     explication: str
     explication_source: str

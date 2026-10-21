@@ -130,9 +130,25 @@ class VectorStore:
         ]
 
     def find_by_fen(self, fen: str) -> list[SearchHit]:
-        """Les chunks de l'article décrivant exactement cette position (score 1 : correspondance exacte)."""
+        """Les chunks de l'article décrivant exactement cette position (score 1 : correspondance exacte).
+
+        Comparaison sur les 4 premiers champs de la FEN (pièces, trait, roques, en passant) : les compteurs
+        de coups diffèrent quand la position est atteinte par un autre ordre de coups.
+        """
+        key = " ".join(_safe(fen).split()[:4])
+        if not key:
+            return []
+        return self._query(f'fen like "{key} %"')
+
+    def find_by_eco(self, eco: str, limit: int = 20) -> list[SearchHit]:
+        """Les chunks des articles portant ce code ECO (score 1 : même famille d'ouverture)."""
+        if not eco:
+            return []
+        return self._query(f'eco == "{_safe(eco)}"', limit=limit)
+
+    def _query(self, flt: str, limit: int = 100) -> list[SearchHit]:
         rows = self._guard(
-            self.client.query, self.collection, filter=f'fen == "{_safe(fen)}"', output_fields=OUTPUT_FIELDS
+            self.client.query, self.collection, filter=flt, output_fields=OUTPUT_FIELDS, limit=limit
         )
         rows = sorted(rows, key=lambda r: (r["article_id"], r["chunk_index"]))
         return [SearchHit(score=1.0, **{f: r[f] for f in OUTPUT_FIELDS}) for r in rows]

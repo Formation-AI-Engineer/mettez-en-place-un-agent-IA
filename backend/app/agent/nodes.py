@@ -12,7 +12,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from app.agent.prompts import SYSTEM_PROMPT, build_user_prompt, fallback_explanation
 from app.agent.state import AgentState
 from app.core.config import get_settings
-from app.services import lichess, stockfish
+from app.services import lichess, retrieval, stockfish
 from app.services.chess_utils import parse_fen, position_info
 from app.services.llm import get_chat_model
 
@@ -81,6 +81,46 @@ def evaluation_stockfish(state: AgentState) -> AgentState:
     return {"evaluation": asdict(ev), "decisions": [decision]}
 
 
+def contexte_rag(state: AgentState) -> AgentState:
+    """Passages Wikichess pour la position : par FEN exacte, sinon par code ECO, sinon par similarité."""
+    settings = get_settings()
+    try:
+        hits, mode = retrieval.context_for_position(
+            state["fen"],
+            state.get("ouverture"),
+            max_passages=settings.rag_max_passages,
+            min_score=settings.rag_min_score,
+        )
+    except Exception as exc:  # noqa: BLE001 - Milvus ou modèle indisponible : on rédige sans contexte
+        logger.warning("contexte RAG indisponible : %s", exc)
+        return {
+            "contexte": [],
+            "contexte_mode": "aucun",
+            "erreurs": [f"rag: {type(exc).__name__}"],
+            "decisions": [f"contexte_rag : indisponible ({type(exc).__name__}), rédaction sans contexte"],
+        }
+    if hits:
+        articles = ", ".join(f"article {h.article_id} ({h.opening or h.eco})" for h in hits)
+        decision = f"contexte_rag : {len(hits)} passage(s) trouvé(s) par {mode} → {articles}"
+    else:
+        decision = "contexte_rag : aucun passage Wikichess assez proche, rédaction sans contexte"
+    logger.info(decision)
+    contexte = [
+        {
+            "article_id": h.article_id,
+            "opening": h.opening,
+            "eco": h.eco,
+            "line": h.line,
+            "source_url": h.source_url,
+            "text": h.text,
+            "score": h.score,
+            "mode": mode,
+        }
+        for h in hits
+    ]
+    return {"contexte": contexte, "contexte_mode": mode, "decisions": [decision]}
+
+
 def redaction(state: AgentState) -> AgentState:
     messages = [SystemMessage(content=SYSTEM_PROMPT), HumanMessage(content=build_user_prompt(state))]
     try:
@@ -111,5 +151,5 @@ def apres_analyse(state: AgentState) -> str:
 
 
 def apres_theorie(state: AgentState) -> str:
-    """En théorie : on explique les coups des maîtres. Sinon : on demande à Stockfish."""
-    return "redaction" if state.get("en_theorie") else "evaluation_stockfish"
+    """En théorie : on cherche l'article Wikichess puis on rédige. Sinon : on demande à Stockfish."""
+    return "contexte_rag" if state.get("en_theorie") else "evaluation_stockfish"

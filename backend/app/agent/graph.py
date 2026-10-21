@@ -1,7 +1,7 @@
 """Assemblage du graphe LangGraph de l'agent.
 
-START → analyse_position ─┬─ partie terminée ──────────────────────────┐
-                          └─ sinon → coups_theoriques ─┬─ en théorie ──┤
+START → analyse_position ─┬─ partie terminée ───────────────────────────────────┐
+                          └─ sinon → coups_theoriques ─┬─ en théorie → contexte_rag ─┤
                                                        └─ sinon → evaluation_stockfish ─┤
                                                                                         ▼
                                                                                    redaction → END
@@ -20,6 +20,7 @@ def build_graph() -> CompiledStateGraph:
     graph = StateGraph(AgentState)
     graph.add_node("analyse_position", nodes.analyse_position)
     graph.add_node("coups_theoriques", nodes.coups_theoriques)
+    graph.add_node("contexte_rag", nodes.contexte_rag)
     graph.add_node("evaluation_stockfish", nodes.evaluation_stockfish)
     graph.add_node("redaction", nodes.redaction)
 
@@ -32,8 +33,9 @@ def build_graph() -> CompiledStateGraph:
     graph.add_conditional_edges(
         "coups_theoriques",
         nodes.apres_theorie,
-        {"redaction": "redaction", "evaluation_stockfish": "evaluation_stockfish"},
+        {"contexte_rag": "contexte_rag", "evaluation_stockfish": "evaluation_stockfish"},
     )
+    graph.add_edge("contexte_rag", "redaction")
     graph.add_edge("evaluation_stockfish", "redaction")
     graph.add_edge("redaction", END)
     return graph.compile()

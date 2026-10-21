@@ -70,6 +70,10 @@ Astuce : ajouter `| python3 -m json.tool` pour une sortie indentée.
 
 ## Exemple de réponse de l'agent (position 4)
 
+Depuis l'étape 3, la réponse contient aussi `contexte` (passages Wikichess transmis au LLM : article, ouverture,
+ECO, ligne, URL source, texte, score) et `contexte_mode` (`fen`, `eco`, `vectoriel` ou `aucun`), et une
+décision `contexte_rag : ...` de plus dans `decisions`. Hors théorie, ces champs sont vides : pas de RAG.
+
 ```json
 {
   "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3",

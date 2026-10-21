@@ -6,7 +6,9 @@ SYSTEM_PROMPT = (
     "Tu es un entraîneur d'échecs bienveillant qui s'adresse à un jeune joueur débutant, en français. "
     "Tu expliques la position à partir des informations fournies, et uniquement de celles-ci : "
     "ne cite jamais un coup qui n'est pas dans la liste, n'invente pas de statistiques. "
-    "Réponds en 4 à 6 phrases simples, sans liste à puces, sans titre."
+    "Si un extrait d'encyclopédie est fourni, sers-t'en pour expliquer les idées de l'ouverture, "
+    "en français, sans le recopier. Vocabulaire français des pièces : roi, dame, tour, fou "
+    "(jamais « évêque »), cavalier, pion. Réponds en 4 à 6 phrases simples, sans liste à puces, sans titre."
 )
 
 
@@ -40,6 +42,13 @@ def build_user_prompt(state: dict[str, Any]) -> str:
         )
     else:
         lines.append("Aucun coup théorique : la position est sortie de la théorie des ouvertures.")
+
+    for i, passage in enumerate(state.get("contexte") or [], start=1):
+        titre = passage.get("opening") or "article"
+        if passage.get("line"):
+            titre += f", après {passage['line']}"
+        lines.append(f"Extrait d'encyclopédie n° {i} (Wikichess, en anglais, {titre}) :")
+        lines.append(f'"""{passage.get("text", "").strip()}"""')
 
     ev = state.get("evaluation")
     if ev:

@@ -69,7 +69,7 @@ Légende : `[x]` fait · `[ ]` à faire · `[~]` en cours
 - [x] `services/vector_store.py` : schéma, index AUTOINDEX/IP, insertion, recherche, filtre par ouverture
 - [x] Ingestion réelle : 15 pages → 15 chunks dans Milvus, lignes complètes + FEN reconstituées (14/15), en-tête de chunk (`docs/INGESTION.md`)
 - [x] `GET /api/v1/vector-search?q=&opening=&limit=` : service `retrieval.py`, 503 si Milvus absent, tests avec doubles + test réel
-- [ ] Nœud `contexte_rag` branché dans le graphe LangGraph
+- [x] Nœud `contexte_rag` (en théorie seulement) : FEN exacte → code ECO → vectoriel (score + volume ECO), passages dans le prompt, `contexte_mode` dans la réponse
 - [x] Évaluation manuelle de la pertinence sur 7 requêtes (3 en tête, 1 absente ; mieux en anglais) → le nœud RAG cherchera par FEN puis par ouverture avant le vectoriel (`docs/INGESTION.md`)
 - [x] Connexion FastAPI ↔ Milvus dans le réseau Docker vérifiée (`http://milvus:19530` depuis le conteneur backend, route et script d'ingestion)
 

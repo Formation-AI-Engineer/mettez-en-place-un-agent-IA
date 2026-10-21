@@ -191,8 +191,14 @@ Choix faits (`docs/INGESTION.md`) :
   mêmes questions en anglais marchent mieux. Avec e5-small et des passages tous sur le même sujet, les
   scores sont serrés (0,77 à 0,88).
 
-Conséquence : le nœud `contexte_rag` cherchera l'article de la position exacte par FEN, puis par le nom
-d'ouverture anglais de Lichess, et seulement en dernier recours par similarité. À discuter : est-ce encore
-du « RAG » au sens attendu par l'énoncé, ou faut-il garder la recherche vectorielle en premier pour la
-démonstration, quitte à être moins fiable ? Autre piste : un modèle d'embedding plus gros (Qwen3-0.6B
-testé, 3 à 9 s par requête sur cette machine) ou un reranker.
+Conséquence, implémentée dans le nœud `contexte_rag` : l'article de la position exacte par FEN, puis les
+articles du même code ECO (fourni par Lichess), et seulement en dernier recours la similarité vectorielle sur
+le nom anglais de l'ouverture, avec deux garde-fous : score ≥ 0,80 et même volume ECO (même lettre). Sans le
+second, la Scandinave (B01) était transmise au LLM pour la Ruy Lopez (C70) ou l'Indienne (A45), à 0,81 contre
+0,82 pour le bon article. Testé en direct : Italienne → `fen`, Giuoco Piano → `eco`, Ruy Lopez Morphy → `vectoriel`,
+Indienne → `aucun`.
+
+À discuter : est-ce encore du « RAG » au sens attendu par l'énoncé, ou faut-il garder la recherche vectorielle
+en premier pour la démonstration, quitte à être moins fiable ? La route `/vector-search` reste purement
+vectorielle, elle montre le RAG « classique ». Autres pistes : un modèle d'embedding plus gros (Qwen3-0.6B testé,
+3 à 9 s par requête sur cette machine), un reranker, ou plus de pages ingérées.

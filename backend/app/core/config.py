@@ -46,6 +46,8 @@ class Settings(BaseSettings):
     embedding_model: str = "intfloat/multilingual-e5-small"
     embedding_query_prefix: str = "query: "  # préfixes attendus par les modèles e5 ("" pour Qwen3)
     embedding_passage_prefix: str = "passage: "
+    rag_max_passages: int = 2  # passages Wikichess transmis au LLM
+    rag_min_score: float = 0.80  # similarité minimale pour retenir un passage trouvé par vecteur
 
     @property
     def cors_origins_list(self) -> list[str]:

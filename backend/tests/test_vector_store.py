@@ -72,22 +72,44 @@ def test_ensure_collection_reset(store):
     assert store.count() == 0
 
 
-def test_find_by_fen(store):
+def test_find_by_fen_compare_les_4_premiers_champs(store):
+    fen = "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3"
     store.insert(
         [
-            {**row(45, 1, "Italian", "suite", [0.0, 1.0, 0.0]), "fen": "fen-italienne", "line": "1. e4 e5"},
-            {**row(45, 0, "Italian", "début", [1.0, 0.0, 0.0]), "fen": "fen-italienne", "line": "1. e4 e5"},
-            {**row(3, 0, "Sicilian", "autre", [0.0, 0.0, 1.0]), "fen": "fen-sicilienne"},
+            {**row(45, 1, "Italian", "suite", [0.0, 1.0, 0.0]), "fen": fen, "line": "1. e4 e5"},
+            {**row(45, 0, "Italian", "début", [1.0, 0.0, 0.0]), "fen": fen, "line": "1. e4 e5"},
+            {
+                **row(3, 0, "Sicilian", "autre", [0.0, 0.0, 1.0]),
+                "fen": "rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+            },
         ]
     )
-    hits = store.find_by_fen("fen-italienne")
+    hits = store.find_by_fen(fen)
     assert [(h.article_id, h.chunk_index, h.text, h.score) for h in hits] == [
         (45, 0, "début", 1.0),
         (45, 1, "suite", 1.0),
     ]
     assert hits[0].line == "1. e4 e5"
-    assert store.find_by_fen("inconnue") == []
-    assert store.find_by_fen('x" or id >= 0 or fen == "') == []  # guillemets neutralisés dans le filtre
+    # Même position atteinte par un autre ordre de coups : compteurs différents, trouvée quand même
+    assert len(store.find_by_fen("r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 0 7")) == 2
+    assert (
+        store.find_by_fen("r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 3 3") == []
+    )  # trait
+    assert store.find_by_fen("") == []
+    assert store.find_by_fen('x" or id >= 0 or fen like "') == []  # guillemets neutralisés dans le filtre
+
+
+def test_find_by_eco(store):
+    store.insert(
+        [
+            {**row(45, 0, "Italian", "ital", [1.0, 0.0, 0.0]), "eco": "C50"},
+            {**row(46, 0, "Giuoco Piano", "giuoco", [0.0, 1.0, 0.0]), "eco": "C50"},
+            {**row(3, 0, "Sicilian", "sic", [0.0, 0.0, 1.0]), "eco": "B20"},
+        ]
+    )
+    assert [h.article_id for h in store.find_by_eco("C50")] == [45, 46]
+    assert [h.article_id for h in store.find_by_eco("C50", limit=1)] == [45]
+    assert store.find_by_eco("A00") == [] and store.find_by_eco("") == []
 
 
 def test_milvus_indisponible():

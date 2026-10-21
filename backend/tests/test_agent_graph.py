@@ -7,8 +7,9 @@ from langchain_core.language_models.fake_chat_models import FakeListChatModel
 
 from app.agent.graph import run_agent
 from app.core.config import get_settings
-from app.services import lichess, stockfish
+from app.services import lichess, retrieval, stockfish
 from app.services.chess_utils import InvalidFenError
+from app.services.vector_store import SearchHit, VectorStoreUnavailableError
 
 START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
 HORS_THEORIE = "rnbqkbnr/1ppppppp/8/p7/7P/8/PPPPPPP1/RNBQKBNR w KQkq - 0 2"
@@ -51,10 +52,32 @@ def llm_factice(monkeypatch):
     return llm
 
 
+PASSAGE = SearchHit(
+    score=1.0,
+    text="King's pawn Opening (ECO B00) after 1. e4.\nKing's Pawn Game refers to any chess opening where White opens with 1.e4.",
+    opening="King's pawn Opening",
+    eco="B00",
+    article_id=1,
+    chunk_index=0,
+    position_after="e4",
+    source_url="https://ficgs.com/wikichess_1.html",
+    line="1. e4",
+    fen="rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+)
+
+
+def faux_rag(hits, mode):
+    def _ctx(fen, opening, *, max_passages, min_score):
+        return hits[:max_passages], mode
+
+    return _ctx
+
+
 @pytest.fixture
 def services_factices(monkeypatch):
     monkeypatch.setattr(lichess, "get_theoretical_moves", faux_lichess(en_theorie=True))
     monkeypatch.setattr(stockfish, "evaluate", faux_stockfish)
+    monkeypatch.setattr(retrieval, "context_for_position", faux_rag([], "aucun"))
 
 
 def test_chemin_en_theorie_ne_lance_pas_stockfish(monkeypatch, llm_factice, services_factices):
@@ -69,17 +92,56 @@ def test_chemin_en_theorie_ne_lance_pas_stockfish(monkeypatch, llm_factice, serv
     assert "evaluation" not in state and appels == []
     assert state["explication"] == "Explication générée par le faux LLM."
     assert state["explication_source"] == "llm" and state["erreurs"] == []
-    assert len(state["decisions"]) == 3  # analyse, coups théoriques, rédaction
+    assert len(state["decisions"]) == 4  # analyse, coups théoriques, contexte RAG, rédaction
     assert "en théorie" in state["decisions"][1] and "King's Pawn Game" in state["decisions"][1]
+    assert state["contexte"] == [] and state["contexte_mode"] == "aucun"
+    assert "aucun passage" in state["decisions"][2]
+
+
+def test_contexte_rag_transmet_les_passages_au_llm(monkeypatch, services_factices):
+    monkeypatch.setattr(retrieval, "context_for_position", faux_rag([PASSAGE], "fen"))
+    recu = {}
+
+    class LLMEspion:
+        def invoke(self, messages):
+            recu["user"] = messages[1].content
+            return type("R", (), {"content": "ok"})()
+
+    monkeypatch.setattr("app.agent.nodes.get_chat_model", lambda: LLMEspion())
+
+    state = run_agent(START_FEN)
+
+    assert state["contexte_mode"] == "fen"
+    assert state["contexte"][0]["article_id"] == 1 and state["contexte"][0]["mode"] == "fen"
+    assert state["contexte"][0]["source_url"].endswith("wikichess_1.html")
+    assert "trouvé(s) par fen" in state["decisions"][2] and "article 1" in state["decisions"][2]
+    assert "Extrait d'encyclopédie n° 1" in recu["user"] and "après 1. e4" in recu["user"]
+    assert "King's Pawn Game refers to any chess opening" in recu["user"]
+
+
+def test_contexte_rag_en_panne_ne_bloque_pas(monkeypatch, services_factices, llm_factice):
+    def milvus_en_panne(fen, opening, *, max_passages, min_score):
+        raise VectorStoreUnavailableError("connexion refusée")
+
+    monkeypatch.setattr(retrieval, "context_for_position", milvus_en_panne)
+
+    state = run_agent(START_FEN)
+
+    assert state["contexte"] == [] and state["contexte_mode"] == "aucun"
+    assert state["erreurs"] == ["rag: VectorStoreUnavailableError"]
+    assert state["explication_source"] == "llm"
 
 
 def test_chemin_hors_theorie_passe_par_stockfish(monkeypatch, llm_factice):
     monkeypatch.setattr(lichess, "get_theoretical_moves", faux_lichess(en_theorie=False))
     monkeypatch.setattr(stockfish, "evaluate", faux_stockfish)
+    appels = []
+    monkeypatch.setattr(retrieval, "context_for_position", lambda *a, **k: appels.append(1))
 
     state = run_agent(HORS_THEORIE)
 
     assert not state["en_theorie"] and state["coups_theoriques"] == []
+    assert appels == [] and "contexte" not in state  # pas de RAG hors théorie
     assert state["evaluation"]["best_move"] == "Nf3" and state["evaluation"]["score_cp"] == 120
     assert state["explication_source"] == "llm"
 
@@ -90,6 +152,7 @@ def test_panne_lichess_bascule_sur_stockfish(monkeypatch, llm_factice):
 
     monkeypatch.setattr(lichess, "get_theoretical_moves", lichess_en_panne)
     monkeypatch.setattr(stockfish, "evaluate", faux_stockfish)
+    monkeypatch.setattr(retrieval, "context_for_position", faux_rag([], "aucun"))
 
     state = run_agent(START_FEN)
 
@@ -118,6 +181,7 @@ def test_partie_terminee_va_directement_a_la_redaction(monkeypatch, llm_factice)
     appels = []
     monkeypatch.setattr(lichess, "get_theoretical_moves", lambda *a, **k: appels.append("lichess"))
     monkeypatch.setattr(stockfish, "evaluate", lambda *a, **k: appels.append("stockfish"))
+    monkeypatch.setattr(retrieval, "context_for_position", lambda *a, **k: appels.append("rag"))
 
     state = run_agent(MAT_DU_BERGER)
 
