@@ -11,6 +11,7 @@ import html
 import re
 from dataclasses import dataclass, field
 
+import chess
 from bs4 import BeautifulSoup
 
 SEPARATOR = "============"
@@ -53,6 +54,52 @@ class WikichessArticle:
     @property
     def title(self) -> str:
         return self.opening or f"Position après {self.position_after}"
+
+
+@dataclass(frozen=True)
+class Line:
+    """Séquence de coups depuis la position initiale jusqu'à l'article, et FEN résultante."""
+
+    san: str  # "1. e4 e5 2. Nf3 Nc6 3. Bc4"
+    fen: str
+
+
+# Une page ne donne que son dernier coup. Les racines de l'arbre (après 1. e4 / 1. d4) sont connues ;
+# la position initiale (article 0) n'est pas un article qu'on enregistre.
+ROOT_ARTICLES: dict[int, str] = {1: "e4", 2: "d4"}
+
+
+def reconstruct_lines(articles: list[WikichessArticle]) -> dict[int, Line]:
+    """Reconstitue la ligne complète de chaque article à partir des liens « coups suivants ».
+
+    Un article B listé comme coup suivant de A a pour parent A. On remonte jusqu'à une racine connue ;
+    si la chaîne est coupée (page intermédiaire non enregistrée), l'article n'a pas de ligne.
+    """
+    parent: dict[int, tuple[int, str]] = {}
+    for a in articles:
+        for m in a.next_moves:
+            if m.article_id is not None and m.article_id not in parent:
+                parent[m.article_id] = (a.article_id, m.san)
+
+    lines: dict[int, Line] = {}
+    for a in articles:
+        moves, cur, seen = [], a.article_id, set()
+        while cur in parent and cur not in seen:
+            seen.add(cur)
+            cur, san = parent[cur]
+            moves.append(san)
+        if cur not in ROOT_ARTICLES:
+            continue
+        moves.append(ROOT_ARTICLES[cur])
+        moves.reverse()
+        board = chess.Board()
+        try:
+            for san in moves:
+                board.push_san(san)
+        except ValueError:
+            continue  # coup illisible : ligne inconnue plutôt que fausse
+        lines[a.article_id] = Line(san=chess.Board().variation_san(board.move_stack), fen=board.fen())
+    return lines
 
 
 def article_id_from(text: str) -> int | None:

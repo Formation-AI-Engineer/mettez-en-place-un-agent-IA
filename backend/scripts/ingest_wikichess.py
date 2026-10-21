@@ -18,7 +18,7 @@ from app.core.mongo import get_database  # noqa: E402
 from app.services.chunking import chunk_text  # noqa: E402
 from app.services.embeddings import get_embedder  # noqa: E402
 from app.services.vector_store import get_vector_store  # noqa: E402
-from app.services.wikichess import parse_article  # noqa: E402
+from app.services.wikichess import WikichessArticle, parse_article, reconstruct_lines  # noqa: E402
 
 logger = logging.getLogger("ingest")
 MONGO_COLLECTION = "wikichess_articles"
@@ -31,6 +31,15 @@ def read_html(path: Path) -> str:
         return data.decode("utf-8")
     except UnicodeDecodeError:
         return data.decode("iso-8859-1")
+
+
+def chunk_header(article: WikichessArticle, line: str) -> str:
+    """En-tête ajouté à chaque chunk : le texte Wikichess ne nomme pas toujours l'ouverture ni les coups."""
+    parts = [article.opening or "Chess opening"]
+    if article.eco:
+        parts.append(f"(ECO {article.eco})")
+    parts.append(f"after {line}" if line else f"after ...{article.position_after}")
+    return " ".join(parts) + "."
 
 
 def main() -> int:
@@ -51,19 +60,26 @@ def main() -> int:
     embedder, store, mongo = get_embedder(), get_vector_store(), get_database()[MONGO_COLLECTION]
     store.ensure_collection(reset=args.reset)
 
-    total_chunks = 0
+    # Première passe : analyse de toutes les pages, pour reconstituer les lignes (parent → enfant)
+    articles: list[tuple[Path, WikichessArticle]] = []
     for path in files:
         article = parse_article(read_html(path))
         if not article.article_id:
             logger.warning("%s : identifiant d'article introuvable dans <title>, ignoré", path.name)
-            continue
-        if not article.text:
+        elif not article.text:
             logger.warning("%s : pas de texte explicatif, ignoré", path.name)
-            continue
+        else:
+            articles.append((path, article))
+    lines = reconstruct_lines([a for _, a in articles])
 
+    total_chunks = 0
+    for path, article in articles:
+        line = lines.get(article.article_id)
+        header = chunk_header(article, line.san if line else "")
         chunks = chunk_text(article.text, max_words=args.max_words, overlap_words=args.overlap)
         t = time.time()
-        vectors = embedder.embed_passages([c.text for c in chunks])
+        texts = [f"{header}\n{c.text}" for c in chunks]
+        vectors = embedder.embed_passages(texts)
         rows = [
             {
                 "article_id": article.article_id,
@@ -71,11 +87,13 @@ def main() -> int:
                 "opening": article.opening or "",
                 "eco": article.eco or "",
                 "position_after": article.position_after,
+                "line": line.san if line else "",
+                "fen": line.fen if line else "",
                 "source_url": article.source_url,
-                "text": c.text,
+                "text": text,
                 "vector": v,
             }
-            for c, v in zip(chunks, vectors, strict=True)
+            for c, text, v in zip(chunks, texts, vectors, strict=True)
         ]
         store.delete_article(article.article_id)  # réingestion idempotente
         inserted = store.insert(rows)
@@ -88,6 +106,8 @@ def main() -> int:
                 "opening": article.opening,
                 "eco": article.eco,
                 "position_after": article.position_after,
+                "line": line.san if line else None,
+                "fen": line.fen if line else None,
                 "text": article.text,
                 "contributors": article.contributors,
                 "next_moves": [m.__dict__ for m in article.next_moves],
@@ -99,10 +119,11 @@ def main() -> int:
             upsert=True,
         )
         logger.info(
-            "%s : %s [%s] → %d chunk(s), %d mot(s), embeddings en %.1f s",
+            "%s : %s [%s] %s → %d chunk(s), %d mot(s), embeddings en %.1f s",
             path.name,
             article.title,
             article.eco,
+            line.san if line else "(ligne inconnue)",
             inserted,
             len(article.text.split()),
             time.time() - t,
@@ -112,7 +133,7 @@ def main() -> int:
         "terminé : %d chunks dans Milvus (%s), %d articles dans MongoDB",
         total_chunks,
         store.collection,
-        len(files),
+        len(articles),
     )
     logger.info("total en base : %d chunks", store.count())
     return 0

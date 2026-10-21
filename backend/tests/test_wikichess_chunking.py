@@ -1,7 +1,7 @@
 import pytest
 
 from app.services.chunking import chunk_text
-from app.services.wikichess import parse_article
+from app.services.wikichess import Line, parse_article, reconstruct_lines
 
 # Squelette HTML reproduisant la structure d'une page ficgs.com/wikichess_N.html (texte inventé)
 FIXTURE = """<html><head><title>FICGS -  Wikichess - Article 1</title></head><body>
@@ -89,3 +89,41 @@ def test_chunk_texte_vide(text):
 def test_chunk_texte_court_un_seul_chunk():
     [c] = chunk_text("Une seule phrase courte.")
     assert c.words == 4 and c.index == 0
+
+
+def _art(article_id, position_after, next_moves):
+    from app.services.wikichess import NextMove, WikichessArticle
+
+    return WikichessArticle(
+        article_id=article_id,
+        position_after=position_after,
+        eco=None,
+        opening=None,
+        text="x",
+        next_moves=[
+            NextMove(san=s, article_id=i, games=1, white_pct=0, draw_pct=0, black_pct=0)
+            for s, i in next_moves
+        ],
+    )
+
+
+def test_reconstruct_lines_suit_les_liens_jusqu_a_la_racine():
+    arts = [
+        _art(1, "e4", [("e5", 5), ("c5", 3)]),
+        _art(5, "e5", [("Nf3", 8)]),
+        _art(8, "Nf3", [("Nc6", 11)]),
+        _art(11, "Nc6", [("Bc4", 45)]),
+        _art(45, "Bc4", []),
+        _art(512, "Bb5", []),  # chaîne coupée : son parent n'est pas enregistré
+    ]
+    lines = reconstruct_lines(arts)
+    assert lines[1] == Line(san="1. e4", fen="rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1")
+    assert lines[45].san == "1. e4 e5 2. Nf3 Nc6 3. Bc4"
+    assert lines[45].fen.startswith("r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b")
+    assert 512 not in lines
+    assert 3 not in lines  # article 3 non fourni : pas de ligne à calculer pour lui
+
+
+def test_reconstruct_lines_ignore_un_coup_illegal():
+    lines = reconstruct_lines([_art(1, "e4", [("e9", 99)]), _art(99, "e9", [])])
+    assert 1 in lines and 99 not in lines

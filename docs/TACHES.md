@@ -67,10 +67,10 @@ Légende : `[x]` fait · `[ ]` à faire · `[~]` en cours
 - [x] Service `services/embeddings.py` : chargement paresseux du modèle, préfixes query/passage, vecteurs normalisés
 - [x] Script `scripts/ingest_wikichess.py` : HTML → Mongo → chunks → embeddings → Milvus (idempotent, `--reset`)
 - [x] `services/vector_store.py` : schéma, index AUTOINDEX/IP, insertion, recherche, filtre par ouverture
-- [x] Ingestion réelle : 6 pages (articles 1, 2, 5, 7, 21, 512) → 6 chunks dans Milvus ; 9 pages restent à enregistrer (`docs/INGESTION.md`)
+- [x] Ingestion réelle : 15 pages → 15 chunks dans Milvus, lignes complètes + FEN reconstituées (14/15), en-tête de chunk (`docs/INGESTION.md`)
 - [ ] `GET /api/v1/vector-search?q=` : retourne les passages pertinents
 - [ ] Nœud `contexte_rag` branché dans le graphe LangGraph
-- [ ] Évaluation manuelle de la pertinence sur 5 requêtes types
+- [x] Évaluation manuelle de la pertinence sur 7 requêtes (3 en tête, 1 absente ; mieux en anglais) → le nœud RAG cherchera par FEN puis par ouverture avant le vectoriel (`docs/INGESTION.md`)
 - [ ] Connexion FastAPI ↔ Milvus dans le réseau Docker vérifiée
 
 ---

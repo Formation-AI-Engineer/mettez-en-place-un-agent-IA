@@ -1,7 +1,8 @@
 """Collection Milvus des chunks Wikichess : schéma, insertion, recherche par similarité.
 
 Schéma (une ligne = un chunk) :
-  id (auto) | article_id | chunk_index | opening | eco | position_after | source_url | text | vector
+  id (auto) | article_id | chunk_index | opening | eco | position_after | line | fen | source_url
+  | text | vector
 Métrique IP (produit scalaire) : les vecteurs sont normalisés par le service embeddings,
 le score vaut donc la similarité cosinus (1 = identique).
 """
@@ -17,7 +18,17 @@ from app.core.config import get_settings
 
 logger = logging.getLogger(__name__)
 TEXT_MAX_LENGTH = 4096
-OUTPUT_FIELDS = ["article_id", "chunk_index", "opening", "eco", "position_after", "source_url", "text"]
+OUTPUT_FIELDS = [
+    "article_id",
+    "chunk_index",
+    "opening",
+    "eco",
+    "position_after",
+    "line",
+    "fen",
+    "source_url",
+    "text",
+]
 
 
 @dataclass(frozen=True)
@@ -30,6 +41,8 @@ class SearchHit:
     chunk_index: int
     position_after: str
     source_url: str
+    line: str = ""  # "1. e4 e5 2. Nf3 Nc6 3. Bc4" quand la chaîne de pages est complète
+    fen: str = ""
 
 
 class VectorStore:
@@ -54,6 +67,8 @@ class VectorStore:
         )  # pour le filtre (Milvus : like sensible à la casse)
         schema.add_field("eco", DataType.VARCHAR, max_length=8)
         schema.add_field("position_after", DataType.VARCHAR, max_length=256)
+        schema.add_field("line", DataType.VARCHAR, max_length=256)
+        schema.add_field("fen", DataType.VARCHAR, max_length=128)
         schema.add_field("source_url", DataType.VARCHAR, max_length=512)
         schema.add_field("text", DataType.VARCHAR, max_length=TEXT_MAX_LENGTH)
         schema.add_field("vector", DataType.FLOAT_VECTOR, dim=self.dimension)
@@ -67,6 +82,8 @@ class VectorStore:
             return 0
         for r in rows:
             r.setdefault("opening_lc", r.get("opening", "").lower())
+            r.setdefault("line", "")
+            r.setdefault("fen", "")
         result = self.client.insert(self.collection, data=rows)
         self.client.flush(self.collection)
         return int(result["insert_count"])
@@ -75,8 +92,9 @@ class VectorStore:
         self.client.delete(self.collection, filter=f"article_id == {article_id}")
 
     def count(self) -> int:
-        stats = self.client.get_collection_stats(self.collection)
-        return int(stats["row_count"])
+        # get_collection_stats compte aussi les lignes supprimées non compactées : on compte réellement
+        rows = self.client.query(self.collection, filter="id >= 0", output_fields=["count(*)"])
+        return int(rows[0]["count(*)"]) if rows else 0
 
     def search(self, vector: list[float], limit: int = 5, opening: str | None = None) -> list[SearchHit]:
         """Les `limit` chunks les plus proches ; `opening` restreint à une ouverture (sous-chaîne)."""

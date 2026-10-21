@@ -177,3 +177,22 @@ Légende : ✅ validé par le mentor · ❓ à discuter · ⚠️ point de vigil
   → arête conditionnelle « en théorie / hors théorie » → `evaluation_stockfish` → `redaction` (LLM).
 - Encodage du FEN dans l'URL (`/api/v1/moves/{fen}`, espaces et `/`) : `encodeURIComponent` côté front,
   `path` parameter avec `:path` côté FastAPI, ou passer le FEN en query/body ?
+
+### 21. RAG Wikichess : en-tête de chunk, lignes reconstituées, recherche par FEN avant le vectoriel ⚠️
+
+Les 15 articles Wikichess sont courts (37 à 182 mots) et ne nomment ni les coups ni toujours l'ouverture.
+Choix faits (`docs/INGESTION.md`) :
+
+- Reconstitution de la ligne complète et de la FEN de chaque page à partir des liens entre pages
+  (parent → enfant) et de python-chess, stockées dans Milvus et MongoDB.
+- Chaque chunk commence par un en-tête « ouverture (ECO) after coups ». Gain mesuré mais modeste
+  (une question passe de « absent » à rang 3).
+- L'évaluation sur 7 questions en français donne 3 bons résultats en tête et 1 échec (Italienne) ; les
+  mêmes questions en anglais marchent mieux. Avec e5-small et des passages tous sur le même sujet, les
+  scores sont serrés (0,77 à 0,88).
+
+Conséquence : le nœud `contexte_rag` cherchera l'article de la position exacte par FEN, puis par le nom
+d'ouverture anglais de Lichess, et seulement en dernier recours par similarité. À discuter : est-ce encore
+du « RAG » au sens attendu par l'énoncé, ou faut-il garder la recherche vectorielle en premier pour la
+démonstration, quitte à être moins fiable ? Autre piste : un modèle d'embedding plus gros (Qwen3-0.6B
+testé, 3 à 9 s par requête sur cette machine) ou un reranker.
