@@ -47,6 +47,14 @@ def test_parse_article_sans_texte():
     assert art.title == "Position après "
 
 
+def test_url_source_deduite_du_titre_et_liens_absolus():
+    # Page réenregistrée par un navigateur : pas d'URL fournie, liens réécrits en absolu
+    html = FIXTURE.replace('href="wikichess_', 'href="https://ficgs.com/wikichess_')
+    art = parse_article(html)
+    assert art.source_url == "https://ficgs.com/wikichess_1.html"
+    assert [m.article_id for m in art.next_moves] == [m.article_id for m in parse_article(FIXTURE).next_moves]
+
+
 def test_identifiant_depuis_url_si_titre_absent():
     art = parse_article("<html><body></body></html>", source_url="https://ficgs.com/wikichess_77.html")
     assert art.article_id == 77

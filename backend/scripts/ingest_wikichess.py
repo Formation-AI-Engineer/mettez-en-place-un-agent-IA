@@ -24,6 +24,15 @@ logger = logging.getLogger("ingest")
 MONGO_COLLECTION = "wikichess_articles"
 
 
+def read_html(path: Path) -> str:
+    """Le site sert de l'ISO-8859-1, mais un navigateur réenregistre la page en UTF-8."""
+    data = path.read_bytes()
+    try:
+        return data.decode("utf-8")
+    except UnicodeDecodeError:
+        return data.decode("iso-8859-1")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", default="data/raw/wikichess", help="dossier des wikichess_*.html")
@@ -33,9 +42,9 @@ def main() -> int:
     args = parser.parse_args()
     configure_logging()
 
-    files = sorted(Path(args.source).glob("wikichess_*.html"))
+    files = sorted(Path(args.source).glob("*.html"))
     if not files:
-        logger.error("aucun fichier wikichess_*.html dans %s (voir docs/INGESTION.md)", args.source)
+        logger.error("aucun fichier .html dans %s (voir docs/INGESTION.md)", args.source)
         return 1
     logger.info("%d page(s) à ingérer", len(files))
 
@@ -44,8 +53,10 @@ def main() -> int:
 
     total_chunks = 0
     for path in files:
-        raw = path.read_bytes().decode("iso-8859-1")
-        article = parse_article(raw, source_url=f"https://ficgs.com/{path.name}")
+        article = parse_article(read_html(path))
+        if not article.article_id:
+            logger.warning("%s : identifiant d'article introuvable dans <title>, ignoré", path.name)
+            continue
         if not article.text:
             logger.warning("%s : pas de texte explicatif, ignoré", path.name)
             continue

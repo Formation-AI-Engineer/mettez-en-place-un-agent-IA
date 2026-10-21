@@ -71,6 +71,8 @@ def parse_article(raw_html: str, source_url: str = "") -> WikichessArticle:
     title = soup.title.get_text() if soup.title else ""
     m = re.search(r"Article (\d+)", title)
     article_id = int(m.group(1)) if m else (article_id_from(source_url) or 0)
+    if not source_url and article_id:
+        source_url = f"https://ficgs.com/wikichess_{article_id}.html"
 
     # "Position after : <b>e4</b> , last edited by ..."
     position_after = ""
