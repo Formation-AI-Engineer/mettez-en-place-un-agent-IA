@@ -75,15 +75,16 @@ Légende : `[x]` fait · `[ ]` à faire · `[~]` en cours
 
 ---
 
-## Étape 4 – API YouTube
+## Étape 4 – API YouTube ✅
 
-- [ ] `services/youtube.py` : google-api-python-client, requêtes « <ouverture> chess opening tutorial »
-- [ ] Filtrage qualité : durée, nombre de vues, langue, chaînes connues
-- [ ] Gestion quota (10 000 unités/jour) : cache MongoDB par ouverture, TTL
-- [ ] Cas « aucune vidéo trouvée » géré proprement
-- [ ] `GET /api/v1/videos/{opening}` : liens + métadonnées (titre, chaîne, durée, miniature)
-- [ ] Nœud `videos` branché dans le graphe LangGraph
-- [ ] Lecture embarquée (iframe YouTube) côté front si possible
+- [x] `services/youtube.py` : YouTube Data API v3 en httpx (même patron que Lichess, pas de google-api-python-client), requête « <ouverture> chess opening », `search.list` puis `videos.list`
+- [x] Filtrage qualité : durée 3 à 60 min (ni Shorts ni cours de 4 h), 1 000 vues minimum, 3 vidéos max ; langue en option (`YOUTUBE_RELEVANCE_LANGUAGE`) ; pas de liste de chaînes (voir `POINT_MENTOR.md`)
+- [x] Gestion quota (10 000 unités/jour, 101 par ouverture) : cache MongoDB `youtube_cache` par requête, TTL 24 h, candidates brutes en cache (changer un seuil ne coûte pas d'appel) ; 403 quotaExceeded → erreur dédiée
+- [x] Cas « aucune vidéo trouvée » : liste vide, 200, pas de second appel
+- [x] `GET /api/v1/videos/{opening}` : titre, chaîne, durée, vues, miniature, URL et URL d'intégration (`embed_url`) ; 503 si clé refusée, quota ou réseau
+- [x] Nœud `videos` branché en parallèle (fan-out) de `contexte_rag` / `evaluation_stockfish`, `redaction` attend les deux ; sans nom d'ouverture, pas d'appel
+- [x] Tests : service (MockTransport, filtres, codes d'erreur, cache), route, graphe ; tests réels ignorés sans clé
+- [ ] Lecture embarquée (iframe YouTube) côté front → étape 5 (`embed_url` déjà fourni)
 
 ---
 

@@ -54,3 +54,12 @@ GET {{host}}/api/v1/vector-search?q=plan des Noirs&opening=sicilian
 
 ### Question trop courte → 422
 GET {{host}}/api/v1/vector-search?q=a
+
+### Vidéos YouTube pour une ouverture (nom Lichess, espaces en %20)
+GET {{host}}/api/v1/videos/Italian%20Game
+
+### Nom avec deux-points : passer tel quel ou encoder (%3A)
+GET {{host}}/api/v1/videos/Italian Game: Giuoco Piano
+
+### Nom trop court → 422
+GET {{host}}/api/v1/videos/a

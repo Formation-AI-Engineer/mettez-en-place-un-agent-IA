@@ -58,7 +58,7 @@ docker compose up --build
 |---|---|---|
 | `GROQ_API_KEY` | https://console.groq.com/keys | l'agent répond avec un texte de secours sans LLM |
 | `LICHESS_API_TOKEN` | https://lichess.org/account/oauth/token (aucun scope) | `/moves` répond 503, l'agent bascule sur Stockfish |
-| `YOUTUBE_API_KEY` | https://console.cloud.google.com/apis | pas de vidéos (étape 4) |
+| `YOUTUBE_API_KEY` | https://console.cloud.google.com/apis | pas de vidéos (`/videos` → 503, agent → `erreurs`) |
 
 Le premier démarrage télécharge les images (Milvus ≈ 1 Go) et prend quelques minutes.
 Milvus annonce son état « healthy » après environ 90 secondes ; l'API attend ce signal avant de démarrer.
@@ -81,6 +81,7 @@ Pour le mode local : `docker compose --profile local-llm up --build`, puis `dock
 | `GET /api/v1/moves/{fen}` | coups théoriques joués par les maîtres (Lichess), nom et code ECO de l'ouverture |
 | `GET /api/v1/evaluate/{fen}?depth=15` | évaluation Stockfish : centipions ou mat en N, meilleur coup, variante |
 | `GET /api/v1/vector-search?q=...&opening=&limit=5` | passages Wikichess les plus proches d'une question (Milvus), avec ligne, FEN et URL source |
+| `GET /api/v1/videos/{opening}` | vidéos YouTube pour une ouverture (3 à 60 min, 1 000 vues min.), cache 24 h |
 | `POST /api/v1/agent/analyze` `{"fen": "..."}` | analyse complète par l'agent LangGraph, avec explication rédigée par le LLM |
 
 La FEN se passe dans l'URL avec les espaces remplacés par `_` (ou `%20`). FEN invalide → 422 ;
@@ -132,9 +133,10 @@ ses sources sont embarquées dans `frontend/projects/ngx-chess-board` et compil�
 ```
 backend/
   app/
-    api/v1/       # routes FastAPI (healthcheck, moves, evaluate, agent ; vector-search, videos à venir)
+    api/v1/       # routes FastAPI : healthcheck, moves, evaluate, vector-search, videos, agent
     agent/        # graphe LangGraph : state, nodes, prompts, graph
-    services/     # logique métier : chess_utils, lichess, stockfish, llm, cache (Milvus, YouTube à venir)
+    services/     # logique métier : chess_utils, lichess, stockfish, youtube, llm, cache, wikichess,
+                  # chunking, embeddings, vector_store (Milvus), retrieval
     core/         # configuration, connexion Mongo, journalisation, santé
   scripts/        # ingestion Wikichess -> Milvus
   tests/
@@ -174,8 +176,8 @@ et Mongo Express (http://localhost:8011). Détails et commandes : [docs/VOIR_LES
 
 - [x] Étape 1 – Environnement, structure, docker compose, healthcheck
 - [x] Étape 2 – Agent LangGraph : `/moves/{fen}` (Lichess), `/evaluate/{fen}` (Stockfish), `/agent/analyze`
-- [ ] Étape 3 – RAG Wikichess dans Milvus : `/vector-search`
-- [ ] Étape 4 – Vidéos YouTube : `/videos/{opening}`
+- [x] Étape 3 – RAG Wikichess dans Milvus : `/vector-search`
+- [x] Étape 4 – Vidéos YouTube : `/videos/{opening}`
 - [ ] Étape 5 – Interface Angular avec échiquier et panneau de recommandations
 - [ ] Étape 6 – Packaging final et démonstration
 - [ ] Étape 7 – Étude de faisabilité du système d'analyse vidéo (MCP)

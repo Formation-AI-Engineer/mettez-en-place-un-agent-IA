@@ -30,8 +30,10 @@ class AgentState(TypedDict, total=False):
     contexte: list[dict[str, Any]]  # passages : article_id, opening, eco, line, source_url, text, score, mode
     contexte_mode: str  # "fen" | "eco" | "vectoriel" | "aucun"
 
-    # Étape 4
-    videos: list[dict[str, Any]]
+    # videos (YouTube), en parallèle du RAG ou de Stockfish
+    videos: list[
+        dict[str, Any]
+    ]  # video_id, title, channel, url, embed_url, thumbnail, duration_seconds, views
 
     # redaction (LLM)
     explication: str

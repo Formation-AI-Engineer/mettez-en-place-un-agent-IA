@@ -12,7 +12,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from app.agent.prompts import SYSTEM_PROMPT, build_user_prompt, fallback_explanation
 from app.agent.state import AgentState
 from app.core.config import get_settings
-from app.services import lichess, retrieval, stockfish
+from app.services import lichess, retrieval, stockfish, youtube
 from app.services.chess_utils import parse_fen, position_info
 from app.services.llm import get_chat_model
 
@@ -121,6 +121,27 @@ def contexte_rag(state: AgentState) -> AgentState:
     return {"contexte": contexte, "contexte_mode": mode, "decisions": [decision]}
 
 
+def videos(state: AgentState) -> AgentState:
+    """Vidéos YouTube pour l'ouverture nommée par Lichess ; rien à chercher sans nom d'ouverture."""
+    ouverture = state.get("ouverture") or {}
+    nom = ouverture.get("name", "")
+    if not nom:
+        return {"videos": [], "decisions": ["videos : pas d'ouverture nommée, pas de recherche YouTube"]}
+    try:
+        result = youtube.get_videos(nom)
+    except youtube.YouTubeError as exc:
+        logger.warning("YouTube indisponible : %s", exc)
+        return {
+            "videos": [],
+            "erreurs": [f"youtube: {exc}"],
+            "decisions": [f"videos : YouTube indisponible ({type(exc).__name__}), pas de vidéo"],
+        }
+    source = "cache" if result.from_cache else "YouTube"
+    decision = f"videos : {len(result.videos)} vidéo(s) pour « {nom} » (source : {source})"
+    logger.info(decision)
+    return {"videos": [asdict(v) for v in result.videos], "decisions": [decision]}
+
+
 def redaction(state: AgentState) -> AgentState:
     messages = [SystemMessage(content=SYSTEM_PROMPT), HumanMessage(content=build_user_prompt(state))]
     try:
@@ -150,6 +171,9 @@ def apres_analyse(state: AgentState) -> str:
     return "redaction" if state.get("partie_terminee") else "coups_theoriques"
 
 
-def apres_theorie(state: AgentState) -> str:
-    """En théorie : on cherche l'article Wikichess puis on rédige. Sinon : on demande à Stockfish."""
-    return "contexte_rag" if state.get("en_theorie") else "evaluation_stockfish"
+def apres_theorie(state: AgentState) -> list[str]:
+    """En théorie : article Wikichess ; sinon : Stockfish. Dans les deux cas, les vidéos en parallèle.
+
+    Renvoyer une liste déclenche deux nœuds dans le même pas ; `redaction` attend qu'ils aient tous fini.
+    """
+    return ["contexte_rag" if state.get("en_theorie") else "evaluation_stockfish", "videos"]

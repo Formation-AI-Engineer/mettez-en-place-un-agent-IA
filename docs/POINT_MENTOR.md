@@ -202,3 +202,24 @@ Indienne → `aucun`.
 en premier pour la démonstration, quitte à être moins fiable ? La route `/vector-search` reste purement
 vectorielle, elle montre le RAG « classique ». Autres pistes : un modèle d'embedding plus gros (Qwen3-0.6B testé,
 3 à 9 s par requête sur cette machine), un reranker, ou plus de pages ingérées.
+
+## Étape 4 – YouTube
+
+### 22. Vidéos YouTube : httpx plutôt que google-api-python-client, filtre simple, nœud en parallèle ❓
+
+- **Décision** : appel direct de l'API REST YouTube Data v3 avec httpx (`search.list` + `videos.list`, clé
+  en paramètre), comme pour Lichess. Même patron de tests (MockTransport, client injectable), aucune
+  dépendance ajoutée. `google-api-python-client` (cité dans ma liste de tâches initiale) tire google-auth,
+  httplib2 et un client généré, pour deux appels GET.
+- **Filtre qualité** : durée 3 à 60 min, 1 000 vues minimum, 3 vidéos, ordre de pertinence YouTube. Pas de
+  liste de chaînes « connues » : subjectif, à maintenir, et les résultats réels sont déjà bons (Remote Chess
+  Academy, Naroditsky, Chessfactor sur l'Italienne). `relevanceLanguage=fr` est disponible mais désactivé :
+  les noms d'ouverture viennent de Lichess en anglais, et les vidéos en français sont rares sur ces requêtes.
+- **Quota** : 10 000 unités/jour, 101 par ouverture → une centaine d'ouvertures par jour sans cache. Cache
+  MongoDB 24 h par requête, candidates brutes (le filtre se fait à la lecture). Un `403 quotaExceeded` donne
+  une erreur dédiée, 503 sur la route, vidéos vides dans l'agent.
+- **Graphe** : `videos` tourne en **parallèle** de `contexte_rag` ou de `evaluation_stockfish` (l'arête
+  conditionnelle renvoie une liste de nœuds), `redaction` attend les deux. Gain : pas de latence ajoutée
+  (YouTube ≈ 0,5 s, Stockfish 1 à 2 s). Les vidéos ne vont pas dans le prompt : le LLM n'a rien à en dire.
+- **Questions** : les vidéos doivent-elles être proposées en français en priorité (quitte à en trouver
+  moins) ? Faut-il un cache plus long que 24 h pour YouTube (les bonnes vidéos changent peu) ?

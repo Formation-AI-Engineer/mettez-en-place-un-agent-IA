@@ -41,6 +41,17 @@ class Settings(BaseSettings):
     stockfish_path: str = "/usr/games/stockfish"
     stockfish_depth: int = 15
     youtube_api_key: str = ""
+    youtube_api_url: str = "https://www.googleapis.com/youtube/v3"
+    youtube_timeout: float = 5.0
+    youtube_query_suffix: str = "chess opening"  # requête : « <nom Lichess de l'ouverture> chess opening »
+    youtube_relevance_language: str = ""  # ex. "fr" pour favoriser les vidéos en français
+    youtube_search_results: int = (
+        10  # candidates demandées à search.list (100 unités quel que soit le nombre)
+    )
+    youtube_max_results: int = 3  # vidéos renvoyées après filtrage
+    youtube_min_duration: int = 180  # secondes : exclut les Shorts
+    youtube_max_duration: int = 3600  # secondes : exclut les cours de plusieurs heures
+    youtube_min_views: int = 1000
 
     # Embeddings (RAG) — voir docs/BENCHMARK_EMBEDDINGS.md
     embedding_model: str = "intfloat/multilingual-e5-small"

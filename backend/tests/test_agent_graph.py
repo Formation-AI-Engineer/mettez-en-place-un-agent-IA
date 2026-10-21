@@ -7,7 +7,7 @@ from langchain_core.language_models.fake_chat_models import FakeListChatModel
 
 from app.agent.graph import run_agent
 from app.core.config import get_settings
-from app.services import lichess, retrieval, stockfish
+from app.services import lichess, retrieval, stockfish, youtube
 from app.services.chess_utils import InvalidFenError
 from app.services.vector_store import SearchHit, VectorStoreUnavailableError
 
@@ -66,6 +66,26 @@ PASSAGE = SearchHit(
 )
 
 
+VIDEO = youtube.Video(
+    video_id="abc123",
+    title="King's Pawn Game explained",
+    channel="Chaîne test",
+    url="https://www.youtube.com/watch?v=abc123",
+    embed_url="https://www.youtube.com/embed/abc123",
+    thumbnail="https://i.ytimg.com/vi/abc123/mqdefault.jpg",
+    duration_seconds=600,
+    views=10_000,
+    published_at="2025-01-01T00:00:00Z",
+)
+
+
+def faux_youtube(videos):
+    def _get(opening, **kwargs):
+        return youtube.VideoSearch(opening=opening, query=f"{opening} chess opening", videos=videos)
+
+    return _get
+
+
 def faux_rag(hits, mode):
     def _ctx(fen, opening, *, max_passages, min_score):
         return hits[:max_passages], mode
@@ -78,6 +98,7 @@ def services_factices(monkeypatch):
     monkeypatch.setattr(lichess, "get_theoretical_moves", faux_lichess(en_theorie=True))
     monkeypatch.setattr(stockfish, "evaluate", faux_stockfish)
     monkeypatch.setattr(retrieval, "context_for_position", faux_rag([], "aucun"))
+    monkeypatch.setattr(youtube, "get_videos", faux_youtube([VIDEO]))
 
 
 def test_chemin_en_theorie_ne_lance_pas_stockfish(monkeypatch, llm_factice, services_factices):
@@ -92,10 +113,12 @@ def test_chemin_en_theorie_ne_lance_pas_stockfish(monkeypatch, llm_factice, serv
     assert "evaluation" not in state and appels == []
     assert state["explication"] == "Explication générée par le faux LLM."
     assert state["explication_source"] == "llm" and state["erreurs"] == []
-    assert len(state["decisions"]) == 4  # analyse, coups théoriques, contexte RAG, rédaction
+    assert len(state["decisions"]) == 5  # analyse, coups théoriques, contexte RAG, vidéos, rédaction
     assert "en théorie" in state["decisions"][1] and "King's Pawn Game" in state["decisions"][1]
     assert state["contexte"] == [] and state["contexte_mode"] == "aucun"
-    assert "aucun passage" in state["decisions"][2]
+    assert any("aucun passage" in d for d in state["decisions"])
+    assert state["videos"][0]["embed_url"] == "https://www.youtube.com/embed/abc123"
+    assert any("1 vidéo(s) pour « King's Pawn Game »" in d for d in state["decisions"])
 
 
 def test_contexte_rag_transmet_les_passages_au_llm(monkeypatch, services_factices):
@@ -114,7 +137,7 @@ def test_contexte_rag_transmet_les_passages_au_llm(monkeypatch, services_factice
     assert state["contexte_mode"] == "fen"
     assert state["contexte"][0]["article_id"] == 1 and state["contexte"][0]["mode"] == "fen"
     assert state["contexte"][0]["source_url"].endswith("wikichess_1.html")
-    assert "trouvé(s) par fen" in state["decisions"][2] and "article 1" in state["decisions"][2]
+    assert any("trouvé(s) par fen" in d and "article 1" in d for d in state["decisions"])
     assert "Extrait d'encyclopédie n° 1" in recu["user"] and "après 1. e4" in recu["user"]
     assert "King's Pawn Game refers to any chess opening" in recu["user"]
 
@@ -132,9 +155,54 @@ def test_contexte_rag_en_panne_ne_bloque_pas(monkeypatch, services_factices, llm
     assert state["explication_source"] == "llm"
 
 
+def test_videos_youtube_en_panne_ne_bloque_pas(monkeypatch, services_factices, llm_factice):
+    def quota(opening, **kwargs):
+        raise youtube.YouTubeQuotaExceeded("quota YouTube du jour épuisé")
+
+    monkeypatch.setattr(youtube, "get_videos", quota)
+
+    state = run_agent(START_FEN)
+
+    assert state["videos"] == []
+    assert state["erreurs"] == ["youtube: quota YouTube du jour épuisé"]
+    assert any("YouTube indisponible" in d for d in state["decisions"])
+    assert state["explication_source"] == "llm"
+
+
+def test_pas_de_recherche_youtube_sans_nom_d_ouverture(monkeypatch, llm_factice):
+    monkeypatch.setattr(lichess, "get_theoretical_moves", faux_lichess(en_theorie=False))
+    monkeypatch.setattr(stockfish, "evaluate", faux_stockfish)
+    appels = []
+    monkeypatch.setattr(youtube, "get_videos", lambda *a, **k: appels.append(1))
+
+    state = run_agent(HORS_THEORIE)
+
+    assert appels == [] and state["videos"] == []
+    assert any("pas d'ouverture nommée" in d for d in state["decisions"])
+
+
+def test_hors_theorie_avec_ouverture_nommee_cherche_quand_meme_les_videos(monkeypatch, llm_factice):
+    """Lichess peut nommer l'ouverture même si plus aucun coup n'atteint le seuil : les vidéos restent utiles."""
+
+    def lichess_nom_sans_coups(fen, **kwargs):
+        return lichess.OpeningMoves(
+            fen=fen, opening={"eco": "C50", "name": "Italian Game"}, total_games=5, moves=[], in_theory=False
+        )
+
+    monkeypatch.setattr(lichess, "get_theoretical_moves", lichess_nom_sans_coups)
+    monkeypatch.setattr(stockfish, "evaluate", faux_stockfish)
+    monkeypatch.setattr(youtube, "get_videos", faux_youtube([VIDEO]))
+
+    state = run_agent(HORS_THEORIE)
+
+    assert not state["en_theorie"] and state["evaluation"]["best_move"] == "Nf3"
+    assert len(state["videos"]) == 1
+
+
 def test_chemin_hors_theorie_passe_par_stockfish(monkeypatch, llm_factice):
     monkeypatch.setattr(lichess, "get_theoretical_moves", faux_lichess(en_theorie=False))
     monkeypatch.setattr(stockfish, "evaluate", faux_stockfish)
+    monkeypatch.setattr(youtube, "get_videos", faux_youtube([]))
     appels = []
     monkeypatch.setattr(retrieval, "context_for_position", lambda *a, **k: appels.append(1))
 
@@ -153,6 +221,7 @@ def test_panne_lichess_bascule_sur_stockfish(monkeypatch, llm_factice):
     monkeypatch.setattr(lichess, "get_theoretical_moves", lichess_en_panne)
     monkeypatch.setattr(stockfish, "evaluate", faux_stockfish)
     monkeypatch.setattr(retrieval, "context_for_position", faux_rag([], "aucun"))
+    monkeypatch.setattr(youtube, "get_videos", faux_youtube([]))
 
     state = run_agent(START_FEN)
 
@@ -182,11 +251,12 @@ def test_partie_terminee_va_directement_a_la_redaction(monkeypatch, llm_factice)
     monkeypatch.setattr(lichess, "get_theoretical_moves", lambda *a, **k: appels.append("lichess"))
     monkeypatch.setattr(stockfish, "evaluate", lambda *a, **k: appels.append("stockfish"))
     monkeypatch.setattr(retrieval, "context_for_position", lambda *a, **k: appels.append("rag"))
+    monkeypatch.setattr(youtube, "get_videos", lambda *a, **k: appels.append("youtube"))
 
     state = run_agent(MAT_DU_BERGER)
 
     assert state["partie_terminee"] and appels == []
-    assert "en_theorie" not in state and "evaluation" not in state
+    assert "en_theorie" not in state and "evaluation" not in state and "videos" not in state
     assert state["explication_source"] == "llm"
 
 

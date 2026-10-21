@@ -1,10 +1,14 @@
 """Assemblage du graphe LangGraph de l'agent.
 
-START → analyse_position ─┬─ partie terminée ───────────────────────────────────┐
-                          └─ sinon → coups_theoriques ─┬─ en théorie → contexte_rag ─┤
-                                                       └─ sinon → evaluation_stockfish ─┤
-                                                                                        ▼
-                                                                                   redaction → END
+START → analyse_position ─┬─ partie terminée ─────────────────────────────────────────┐
+                          └─ sinon → coups_theoriques ─┬─ en théorie → contexte_rag ───────┤
+                                                       ├─ sinon → evaluation_stockfish ────┤
+                                                       └─ (toujours, en parallèle) videos ─┤
+                                                                                           ▼
+                                                                                      redaction → END
+
+`videos` tourne dans le même pas que `contexte_rag` ou `evaluation_stockfish` (fan-out) ; `redaction`
+ne démarre qu'une fois les deux terminés (fan-in).
 """
 
 from functools import lru_cache
@@ -22,6 +26,7 @@ def build_graph() -> CompiledStateGraph:
     graph.add_node("coups_theoriques", nodes.coups_theoriques)
     graph.add_node("contexte_rag", nodes.contexte_rag)
     graph.add_node("evaluation_stockfish", nodes.evaluation_stockfish)
+    graph.add_node("videos", nodes.videos)
     graph.add_node("redaction", nodes.redaction)
 
     graph.add_edge(START, "analyse_position")
@@ -33,10 +38,11 @@ def build_graph() -> CompiledStateGraph:
     graph.add_conditional_edges(
         "coups_theoriques",
         nodes.apres_theorie,
-        {"contexte_rag": "contexte_rag", "evaluation_stockfish": "evaluation_stockfish"},
+        {"contexte_rag": "contexte_rag", "evaluation_stockfish": "evaluation_stockfish", "videos": "videos"},
     )
     graph.add_edge("contexte_rag", "redaction")
     graph.add_edge("evaluation_stockfish", "redaction")
+    graph.add_edge("videos", "redaction")
     graph.add_edge("redaction", END)
     return graph.compile()
 

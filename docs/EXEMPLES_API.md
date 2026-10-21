@@ -136,6 +136,46 @@ Exemple de réponse (abrégée) :
 }
 ```
 
+## Vidéos YouTube
+
+Nécessite `YOUTUBE_API_KEY`. Le nom d'ouverture est celui renvoyé par Lichess (champ `opening.name` de
+`/moves`), la requête envoyée à YouTube est « <nom> chess opening ».
+
+```bash
+curl -s "localhost:8000/api/v1/videos/Italian%20Game"
+curl -s "localhost:8000/api/v1/videos/Italian%20Game%3A%20Giuoco%20Piano"
+```
+
+Exemple de réponse (abrégée) : 3 vidéos au plus, de 3 à 60 minutes, 1 000 vues minimum, dans l'ordre de
+pertinence de YouTube. `embed_url` sert à l'iframe du front, `from_cache` indique une réponse servie par
+MongoDB (cache 24 h : le quota gratuit est de 10 000 unités par jour, une recherche en coûte 101).
+
+```json
+{
+  "opening": "Italian Game",
+  "query": "Italian Game chess opening",
+  "count": 3,
+  "from_cache": false,
+  "videos": [
+    {
+      "video_id": "qUews8fEGkc",
+      "title": "Italian Game Chess Opening Explained in 20 Minutes [Crash Course]",
+      "channel": "Remote Chess Academy",
+      "url": "https://www.youtube.com/watch?v=qUews8fEGkc",
+      "embed_url": "https://www.youtube.com/embed/qUews8fEGkc",
+      "thumbnail": "https://i.ytimg.com/vi/qUews8fEGkc/mqdefault.jpg",
+      "duration_seconds": 1380,
+      "views": 1106038,
+      "published_at": "2023-05-12T14:00:11Z"
+    }
+  ]
+}
+```
+
+Dans la réponse de `/agent/analyze`, le même tableau apparaît sous `videos`, et la décision
+`videos : 3 vidéo(s) pour « Italian Game » (source : cache)` dans `decisions`. Sans nom d'ouverture
+(position inconnue de Lichess), le nœud ne fait aucun appel.
+
 ## Simuler des pannes
 
 ```bash
@@ -144,6 +184,9 @@ docker compose start mongo
 
 docker compose stop milvus       # /vector-search → 503 "Milvus indisponible"
 docker compose start milvus      # (le conteneur met ~1 min à redevenir sain)
+
+# Clé YouTube vide ou invalide : YOUTUBE_API_KEY= dans .env, puis `docker compose up -d backend`
+#   /videos → 503 "YouTube indisponible : clé YouTube absente", /agent/analyze → 200 avec erreurs ["youtube: ..."]
 
 # Jeton Lichess invalide : mettre LICHESS_API_TOKEN=xxx dans .env, puis
 docker compose up -d backend     # /moves → 503, /agent/analyze → 200 avec erreurs ["lichess: ..."] et Stockfish

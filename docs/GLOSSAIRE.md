@@ -87,6 +87,10 @@ pour décider. Ici l'orchestration est déterministe (le code décide), le LLM r
 (fonctions qui lisent et complètent l'état) et des **arêtes** (ordre d'exécution, éventuellement
 **conditionnelles**).
 
+**Fan-out / fan-in** — Dans LangGraph, une arête conditionnelle qui renvoie une *liste* de nœuds les lance
+dans le même pas (fan-out, en parallèle) ; le nœud suivant attend qu'ils aient tous fini (fan-in). Ici
+`videos` tourne en même temps que `contexte_rag` ou `evaluation_stockfish`, et `redaction` attend les deux.
+
 **LangChain** — Bibliothèque sœur de LangGraph ; fournit les connecteurs vers les LLM (`langchain-groq`…).
 
 **Appel d'outil** (*tool calling*) — Capacité d'un LLM à demander l'exécution d'une fonction avec des arguments.
@@ -164,6 +168,11 @@ depuis les variables d'environnement et `.env`.
 demande d'attendre 60 s). D'où le cache MongoDB.
 
 **Cache** — Conserver une réponse pour ne pas la redemander (ex. : réponse Lichess par FEN, 24 h).
+
+**Quota d'API** — Budget quotidien d'appels. YouTube Data API : 10 000 « unités » par jour, une recherche
+(`search.list`) en coûte 100, un détail de vidéos (`videos.list`) 1. D'où le cache par ouverture.
+
+**Durée ISO 8601** — Format de durée renvoyé par YouTube : `PT12M30S` = 12 min 30 s, `PT1H` = 1 h.
 
 **MongoDB** — Base de données de documents JSON. Rôle ici : sessions, cache, documents bruts, catalogue vidéos.
 
