@@ -172,6 +172,8 @@ docker compose down -v     # supprime tout
 Pour explorer le contenu : `docker compose --profile tools up -d` lance Attu (Milvus, http://localhost:8010)
 et Mongo Express (http://localhost:8011). Détails et commandes : [docs/VOIR_LES_DONNEES.md](docs/VOIR_LES_DONNEES.md).
 
+Pour présenter le projet (démo, chaîne d'un appel API, points à discuter) : [docs/PRESENTATION_MENTOR.md](docs/PRESENTATION_MENTOR.md).
+
 ## Feuille de route
 
 - [x] Étape 1 – Environnement, structure, docker compose, healthcheck
