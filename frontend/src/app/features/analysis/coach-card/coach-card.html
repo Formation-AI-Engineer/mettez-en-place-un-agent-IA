@@ -1,0 +1,30 @@
+<section class="coach" [class.loading]="status() === 'loading'" aria-live="polite">
+  <div class="avatar" aria-hidden="true">♞</div>
+  <div class="body">
+    <header>
+      <h2>{{ title() }}</h2>
+      <p class="sub">{{ subtitle() }}</p>
+      @if (status() === 'loading') {
+        <span class="chip"><span class="spinner" aria-hidden="true"></span> Analyse en cours…</span>
+      }
+    </header>
+
+    @if (error(); as e) {
+      <p class="error" role="alert">{{ e }}</p>
+    }
+
+    @if (result(); as r) {
+      <p class="text">{{ r.explication }}</p>
+      @if (isFallback()) {
+        <p class="notice">
+          Texte de secours : le modèle de langage n'a pas répondu, cette explication est construite
+          à partir des données seules.
+        </p>
+      }
+    } @else if (status() === 'idle') {
+      <p class="text muted">
+        Les coups des maîtres, l'évaluation du moteur, l'encyclopédie et les vidéos s'affichent ici.
+      </p>
+    }
+  </div>
+</section>

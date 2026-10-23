@@ -4,77 +4,129 @@
 }
 
 .topbar {
-  padding: 1rem 1.5rem 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.5rem;
+  background: #fff;
+  border-bottom: 1px solid var(--border);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+
+  .logo {
+    font-size: 2.2rem;
+    line-height: 1;
+    color: var(--accent);
+  }
 
   h1 {
     margin: 0;
-    font-size: 1.5rem;
+    font-size: 1.3rem;
+    letter-spacing: -0.01em;
   }
 
-  .tagline {
-    margin: 0.25rem 0 0;
+  p {
+    margin: 0.1rem 0 0;
     color: var(--muted);
-  }
-}
-
-.layout {
-  display: grid;
-  grid-template-columns: minmax(0, 520px) minmax(300px, 1fr);
-  gap: 2rem;
-  padding: 1.5rem;
-  max-width: 1280px;
-  margin: 0 auto;
-}
-
-@media (max-width: 900px) {
-  .layout {
-    grid-template-columns: 1fr;
-    padding: 1rem;
+    font-size: 0.85rem;
   }
 }
 
 .toolbar {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem 1rem;
   align-items: flex-end;
-  margin-bottom: 0.75rem;
+  gap: 0.5rem;
 
   label {
     display: flex;
     flex-direction: column;
-    gap: 0.25rem;
-    font-size: 0.85rem;
+    gap: 0.2rem;
+    font-size: 0.75rem;
     color: var(--muted);
-  }
-
-  .buttons {
-    display: flex;
-    gap: 0.5rem;
-    flex-wrap: wrap;
+    margin-right: 0.5rem;
   }
 }
 
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  padding: 1.25rem 1.5rem 2rem;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+@media (min-width: 960px) {
+  .page {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    grid-template-areas:
+      'coach coach'
+      'board moves'
+      'wiki  videos'
+      'trace trace';
+  }
+
+  .coach {
+    grid-area: coach;
+  }
+  .board-card {
+    grid-area: board;
+  }
+  .moves-card {
+    grid-area: moves;
+  }
+  .wiki-card {
+    grid-area: wiki;
+  }
+  .videos-card {
+    grid-area: videos;
+  }
+  .trace-card {
+    grid-area: trace;
+  }
+}
+
+.board-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+
 .fen {
-  margin: 0.75rem 0 0;
-  font-size: 0.85rem;
+  margin: 0;
+  font-size: 0.8rem;
+  text-align: center;
+
+  .label {
+    font-weight: 600;
+    color: var(--muted);
+    margin-right: 0.3rem;
+  }
 
   code {
     word-break: break-all;
   }
 }
 
-.agent-panel {
-  min-width: 0;
-}
-
 .statusbar {
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
-  padding: 0.5rem 1.5rem 1rem;
-  font-size: 0.8rem;
+  padding: 0.75rem 1.5rem 1.25rem;
+  font-size: 0.78rem;
   color: var(--muted);
+
+  .spacer {
+    flex: 1;
+  }
 
   .ok::before,
   .warn::before {

@@ -99,7 +99,7 @@ Légende : `[x]` fait · `[ ]` à faire · `[~]` en cours
 - [x] Déclenchement de l'analyse à chaque coup (souris ou code), via l'événement `moveChange` de l'échiquier
 - [x] Clic sur un coup des maîtres ou sur le meilleur coup Stockfish : le coup est joué sur l'échiquier, ce qui relance l'analyse
 - [x] Positions de démonstration (menu déroulant), nouvelle partie, annuler le coup, retourner l'échiquier
-- [x] Mise en page responsive (une colonne sous 900 px, échiquier redimensionné), locale `fr-FR`, labels ARIA
+- [x] Mise en page en grille (bandeau entraîneur, échiquier + coups, Wikichess + vidéos, trace), une colonne sous 960 px, échiquier redimensionné, locale `fr-FR`, labels ARIA
 - [x] Bonnes pratiques Angular 21 : composants standalone, `OnPush`, signaux et `input()` / `output()` / `viewChild()`, `inject()`, nouveau control flow, nommage du guide de style (pas de suffixe `Component`), composants de présentation sans HTTP
 - [x] Tests vitest (21) : client HTTP (`HttpTestingController`), store (anti-rebond, erreurs), composants, pipes ; `npx ng test --watch=false`
 

@@ -1,7 +1,7 @@
 @let ev = evaluation();
-<div class="card">
+<div>
   <h3>
-    Évaluation Stockfish <small>(profondeur {{ ev.depth }})</small>
+    ⚙ Évaluation Stockfish <small>(profondeur {{ ev.depth }})</small>
   </h3>
   <p class="verdict">{{ verdict() }}</p>
   @if (ev.best_move && ev.best_move_uci) {

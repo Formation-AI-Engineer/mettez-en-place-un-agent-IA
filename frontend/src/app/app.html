@@ -1,55 +1,85 @@
 <header class="topbar">
-  <h1>Chess Opening Agent</h1>
-  <p class="tagline">Un entraîneur d'ouvertures : coups des maîtres, idées, vidéos.</p>
+  <div class="brand">
+    <span class="logo" aria-hidden="true">♔</span>
+    <div>
+      <h1>Chess Opening Agent</h1>
+      <p>Ton entraîneur d'ouvertures : coups des maîtres, idées, vidéos.</p>
+    </div>
+  </div>
+  <div class="toolbar">
+    <label>
+      <span>Position</span>
+      <select (change)="onDemoChange($event)" aria-label="Choisir une position de démonstration">
+        <option value="">— choisir —</option>
+        @for (d of demos; track d.fen) {
+          <option [value]="d.fen">{{ d.label }}</option>
+        }
+      </select>
+    </label>
+    <button type="button" (click)="reset()">Nouvelle partie</button>
+    <button type="button" class="secondary" (click)="undo()">Annuler</button>
+    <button type="button" class="secondary" (click)="reverse()">
+      {{ flipped() ? 'Blancs en bas' : 'Noirs en bas' }}
+    </button>
+  </div>
 </header>
 
-<main class="layout">
-  <section class="board-panel">
-    <div class="toolbar">
-      <label>
-        Position de démonstration
-        <select (change)="onDemoChange($event)" aria-label="Choisir une position de démonstration">
-          <option value="">— choisir —</option>
-          @for (d of demos; track d.fen) {
-            <option [value]="d.fen">{{ d.label }}</option>
-          }
-        </select>
-      </label>
-      <div class="buttons">
-        <button type="button" (click)="reset()">Nouvelle partie</button>
-        <button type="button" class="secondary" (click)="undo()">Annuler le coup</button>
-        <button type="button" class="secondary" (click)="reverse()">
-          {{ flipped() ? 'Blancs en bas' : 'Noirs en bas' }}
-        </button>
-      </div>
-    </div>
+@let r = store.result();
 
+<main class="page">
+  <app-coach-card class="coach" [result]="r" [status]="store.status()" [error]="store.error()" />
+
+  <section class="card board-card">
     <app-chess-board [size]="boardSize()" (fenChange)="onFen($event)" />
-
     <p class="fen">
-      <strong>FEN</strong> <code>{{ fen() }}</code>
+      <span class="label">FEN</span> <code>{{ fen() }}</code>
     </p>
   </section>
 
-  <aside class="agent-panel">
-    <app-analysis-panel
-      [result]="store.result()"
-      [status]="store.status()"
-      [error]="store.error()"
-      (playMove)="onPlayMove($event)"
-    />
-  </aside>
+  <section class="card moves-card">
+    @if (r?.coups_theoriques?.length) {
+      <app-theoretical-moves [moves]="r!.coups_theoriques" (playMove)="onPlayMove($event)" />
+    } @else if (r?.evaluation; as ev) {
+      <app-evaluation-card [evaluation]="ev" [side]="r!.trait" (playMove)="onPlayMove($event)" />
+    } @else if (r?.partie_terminee) {
+      <h3>♚ Partie terminée</h3>
+      <p class="muted">Plus aucun coup à jouer : choisis une nouvelle partie ou une position.</p>
+    } @else {
+      <h3>♟ Coups recommandés</h3>
+      <p class="muted">Les coups des maîtres ou le meilleur coup du moteur apparaîtront ici.</p>
+    }
+  </section>
+
+  @if (r?.en_theorie) {
+    <section class="card wiki-card">
+      <app-context-passages [passages]="r!.contexte" [mode]="r!.contexte_mode" />
+    </section>
+  }
+
+  @if (r?.ouverture) {
+    <section class="card videos-card">
+      <app-video-list [videos]="r!.videos" />
+    </section>
+  }
+
+  @if (r) {
+    <section class="card trace-card">
+      <app-decisions-trace [decisions]="r.decisions" [errors]="r.erreurs" />
+    </section>
+  }
 </main>
 
 <footer class="statusbar">
   @if (health(); as h) {
     <span [class.ok]="h.status === 'ok'" [class.warn]="h.status !== 'ok'">API {{ h.status }}</span>
     @for (s of h.services | keyvalue; track s.key) {
-      <span class="service" [class.ok]="s.value === 'up'" [class.warn]="s.value !== 'up'"
+      <span [class.ok]="s.value === 'up'" [class.warn]="s.value !== 'up'"
         >{{ s.key }} {{ s.value }}</span
       >
     }
   } @else if (health() === null) {
     <span class="warn">API injoignable</span>
   }
+  <span class="spacer"></span>
+  <span>POC Fédération Française des Échecs · Lichess · Stockfish · Wikichess · YouTube</span>
 </footer>

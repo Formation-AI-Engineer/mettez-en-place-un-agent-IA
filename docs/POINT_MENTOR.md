@@ -231,7 +231,8 @@ vectorielle, elle montre le RAG « classique ». Autres pistes : un modèle d'em
 - **Architecture** : `core/` (modèles, client HTTP, store), `features/` (échiquier, analyse), `shared/`
   (pipes). Un seul service parle à HTTP (`ChessAgent`), un seul détient l'état (`AnalysisStore`, signaux en
   lecture seule). Les composants d'analyse sont de pure présentation : entrées `input()`, sorties `output()`,
-  `OnPush`. Nommage du guide de style Angular 20+ (`chess-board.ts`, classe `ChessBoard`), c'est ce que
+  `OnPush` ; `app.ts` les dispose dans une grille CSS (bandeau de l'entraîneur, échiquier et coups côte à
+  côte, encyclopédie et vidéos côte à côte, trace en bas ; une colonne sous 960 px). Nommage du guide de style Angular 20+ (`chess-board.ts`, classe `ChessBoard`), c'est ce que
   génère le CLI du projet.
 - **Anti-rebond** : `debounceTime(500)` puis `switchMap` dans le store. Un joueur qui enchaîne trois coups
   ne déclenche qu'une analyse, celle de la dernière position, et l'appel précédent est annulé s'il est

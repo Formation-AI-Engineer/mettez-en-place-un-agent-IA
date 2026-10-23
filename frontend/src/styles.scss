@@ -1,23 +1,26 @@
-/* Styles globaux : variables de thème et éléments de base partagés par tous les composants. */
+/* Styles globaux : thème, éléments de base et classes partagées par les composants. */
 :root {
   --text: #1f2937;
   --muted: #6b7280;
-  --border: #e5e7eb;
-  --surface: #f3f4f6;
-  --accent: #1e3a8a;
-  --accent-soft: #e0e7ff;
+  --border: #e6e2d9;
+  --bg: #f5f2ec;
+  --surface: #ffffff;
+  --accent: #2f6f4e;
+  --accent-soft: #e3f1e8;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(31, 41, 55, 0.06), 0 6px 20px rgba(31, 41, 55, 0.06);
   --mono: ui-monospace, 'Cascadia Mono', 'Fira Code', Consolas, monospace;
 }
 
 html {
   font-family:
+    'Segoe UI',
     system-ui,
     -apple-system,
-    'Segoe UI',
     Roboto,
     sans-serif;
   color: var(--text);
-  background: #fff;
+  background: var(--bg);
 }
 
 body {
@@ -29,14 +32,22 @@ code {
   font-size: 0.85em;
 }
 
+a {
+  color: var(--accent);
+}
+
 button {
-  padding: 0.45rem 0.9rem;
+  padding: 0.45rem 0.95rem;
   border: 1px solid var(--accent);
-  border-radius: 6px;
+  border-radius: 8px;
   background: var(--accent);
   color: #fff;
   cursor: pointer;
   font: inherit;
+  font-size: 0.9rem;
+  transition:
+    filter 0.15s,
+    transform 0.05s;
 
   &.secondary {
     background: #fff;
@@ -47,10 +58,16 @@ button {
     background: var(--accent-soft);
     color: var(--accent);
     border-color: transparent;
+    font-family: var(--mono);
+    font-weight: 600;
   }
 
   &:hover {
-    filter: brightness(1.1);
+    filter: brightness(1.08);
+  }
+
+  &:active {
+    transform: translateY(1px);
   }
 
   &:focus-visible {
@@ -60,21 +77,28 @@ button {
 }
 
 select {
-  padding: 0.4rem 0.6rem;
+  padding: 0.45rem 0.6rem;
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: 8px;
   font: inherit;
+  font-size: 0.9rem;
   background: #fff;
+  max-width: 260px;
 }
 
 .card {
   background: var(--surface);
-  border-radius: 8px;
-  padding: 0.9rem 1.1rem;
+  border-radius: var(--radius);
+  padding: 1rem 1.2rem;
+  box-shadow: var(--shadow);
+  min-width: 0;
 
   h3 {
-    margin: 0 0 0.5rem;
+    margin: 0 0 0.6rem;
     font-size: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
 
     small {
       font-weight: 400;
@@ -91,18 +115,11 @@ select {
   color: var(--muted);
 }
 
-.error {
-  color: #b91c1c;
-  background: #fee2e2;
-  border-radius: 6px;
-  padding: 0.5rem 0.75rem;
-}
-
 .badge {
   display: inline-block;
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   font-weight: 500;
-  padding: 0.1rem 0.5rem;
+  padding: 0.1rem 0.55rem;
   border-radius: 999px;
   background: var(--accent-soft);
   color: var(--accent);
@@ -122,8 +139,13 @@ select {
   margin-left: 0.3rem;
 }
 
+.verdict {
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
 .passage {
-  padding: 0.5rem 0;
+  padding: 0.6rem 0;
   border-top: 1px solid var(--border);
 
   .meta {
@@ -135,7 +157,7 @@ select {
 
   .text {
     font-size: 0.9rem;
-    line-height: 1.5;
+    line-height: 1.55;
   }
 
   a {
@@ -150,12 +172,12 @@ select {
   }
 
   ol {
-    margin: 0.5rem 0 0;
+    margin: 0.6rem 0 0;
     padding-left: 1.25rem;
-    font-size: 0.85rem;
+    font-size: 0.82rem;
 
     li {
-      margin: 0.2rem 0;
+      margin: 0.25rem 0;
     }
   }
 

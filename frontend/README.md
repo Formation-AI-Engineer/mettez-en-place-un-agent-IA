@@ -17,7 +17,7 @@ La librairie `ngx-chess-board` est embarquée dans `projects/ngx-chess-board` (v
 
 ```
 src/app/
-  app.ts                      # coquille : échiquier + panneau, positions de démo, barre d'état de l'API
+  app.ts                      # coquille : barre d'outils, grille (entraîneur, échiquier, coups, Wikichess, vidéos, trace)
   app.config.ts               # HttpClient, locale fr-FR
   core/
     models/analysis.ts        # contrat de l'API (AnalyzeResponse…), mêmes noms de champs que le JSON
@@ -26,14 +26,14 @@ src/app/
     demo-positions.ts
   features/
     board/chess-board/        # enveloppe de ngx-chess-board : playMove(uci), setFen, reset, undo, reverse
-    analysis/                 # composants de présentation : analysis-panel, theoretical-moves,
+    analysis/                 # composants de présentation : coach-card (explication), theoretical-moves,
                               # evaluation-card, context-passages, video-list, decisions-trace
   shared/pipes/duration.ts
 ```
 
 Flux : un coup (souris, bouton « jouer », position de démo) → `ChessBoard` émet `fenChange` → `App` appelle
 `AnalysisStore.analyze(fen)` → après 500 ms sans nouveau coup, `POST /api/v1/agent/analyze` → les signaux
-`status`, `result`, `error` alimentent `AnalysisPanel`.
+`status`, `result`, `error` alimentent les cartes de la grille.
 
 ```bash
 npx ng test --watch=false   # tests unitaires (vitest)

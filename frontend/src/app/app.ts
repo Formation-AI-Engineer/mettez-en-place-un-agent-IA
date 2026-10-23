@@ -13,16 +13,30 @@ import { catchError, of } from 'rxjs';
 import { DEMO_POSITIONS, START_FEN } from './core/demo-positions';
 import { AnalysisStore } from './core/services/analysis-store';
 import { ChessAgent } from './core/services/chess-agent';
-import { AnalysisPanel } from './features/analysis/analysis-panel/analysis-panel';
+import { CoachCard } from './features/analysis/coach-card/coach-card';
+import { ContextPassages } from './features/analysis/context-passages/context-passages';
+import { DecisionsTrace } from './features/analysis/decisions-trace/decisions-trace';
+import { EvaluationCard } from './features/analysis/evaluation-card/evaluation-card';
+import { TheoreticalMoves } from './features/analysis/theoretical-moves/theoretical-moves';
+import { VideoList } from './features/analysis/video-list/video-list';
 import { ChessBoard } from './features/board/chess-board/chess-board';
 
 /**
- * Coquille de l'application : l'échiquier à gauche, le panneau de l'agent à droite.
- * Chaque changement de position (coup joué, position de démo, annulation) déclenche une analyse via le store.
+ * Coquille de l'application : barre d'outils, bandeau de l'entraîneur, puis une grille
+ * échiquier / coups, encyclopédie / vidéos, trace. Chaque changement de position déclenche une analyse.
  */
 @Component({
   selector: 'app-root',
-  imports: [ChessBoard, AnalysisPanel, KeyValuePipe],
+  imports: [
+    ChessBoard,
+    CoachCard,
+    TheoreticalMoves,
+    EvaluationCard,
+    ContextPassages,
+    VideoList,
+    DecisionsTrace,
+    KeyValuePipe,
+  ],
   templateUrl: './app.html',
   styleUrl: './app.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -37,7 +51,7 @@ export class App {
   protected readonly fen = signal(START_FEN);
   protected readonly flipped = signal(false);
   private readonly viewportWidth = signal(window.innerWidth);
-  protected readonly boardSize = computed(() => Math.min(480, this.viewportWidth() - 32));
+  protected readonly boardSize = computed(() => Math.min(440, this.viewportWidth() - 56));
 
   protected readonly health = toSignal(this.api.health().pipe(catchError(() => of(null))), {
     initialValue: undefined,
