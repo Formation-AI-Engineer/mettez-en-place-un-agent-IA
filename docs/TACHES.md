@@ -139,3 +139,11 @@ Note de 8 à 10 pages, à concevoir sans implémenter.
 - [ ] Fiche d'auto-évaluation complétée, colonne « Notes » renseignée
 - [ ] Livrables nommés selon la convention : `Nom_Prenom_n°_nom_mmaaaa`, archive zip
 - [ ] Préparation de la session de bilan : difficultés, points forts, actions à mener
+
+## Idées gardées pour après la formation
+
+- **Chat avec le RAG** : route `POST /api/v1/chat` (question + historique + FEN facultative) qui
+  réutilise `search_passages` (Milvus) et `get_chat_model` (Groq) pour répondre à partir des
+  extraits Wikichess en citant les sources ; carte « Poser une question au coach » dans le front
+  avec un `ChatStore` à signaux. Version simple d'abord (une recherche puis un appel LLM), à
+  intégrer dans le graphe LangGraph ensuite. Historique côté front, sans base supplémentaire.
