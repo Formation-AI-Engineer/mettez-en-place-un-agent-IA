@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, input, output, viewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  inject,
+  input,
+  output,
+  viewChild,
+} from '@angular/core';
 import { MoveChange, NgxChessBoardModule, NgxChessBoardView } from 'ngx-chess-board';
 
 import { START_FEN } from '../../../core/demo-positions';
@@ -19,6 +27,7 @@ export class ChessBoard {
   readonly fenChange = output<string>();
 
   private readonly board = viewChild.required<NgxChessBoardView>('board');
+  private readonly cdr = inject(ChangeDetectorRef);
 
   protected onMove(move: MoveChange): void {
     this.fenChange.emit(move.fen);
@@ -27,25 +36,39 @@ export class ChessBoard {
   /** Joue un coup au format UCI de Lichess (`e2e4`, `e7e8q`) ; la librairie émet ensuite `moveChange`. */
   playMove(uci: string): void {
     this.board().move(toBoardCoords(uci));
+    this.refresh();
   }
 
   setFen(fen: string): void {
     this.board().setFEN(fen);
+    this.refresh();
     this.fenChange.emit(fen);
   }
 
   reset(): void {
     this.board().reset();
+    this.refresh();
     this.fenChange.emit(START_FEN);
   }
 
   undo(): void {
     this.board().undo();
+    this.refresh();
     this.fenChange.emit(this.board().getFEN());
   }
 
   reverse(): void {
     this.board().reverse();
+    this.refresh();
+  }
+
+  /**
+   * La librairie modifie son état sans rien émettre (`reverse`, par exemple). Comme ce composant est
+   * en OnPush, Angular ne le redessinerait qu'au prochain événement sur l'échiquier : on le marque
+   * donc à vérifier nous-mêmes après chaque appel impératif.
+   */
+  private refresh(): void {
+    this.cdr.markForCheck();
   }
 }
 
