@@ -211,7 +211,7 @@ signal change. Plus rapide et plus prévisible que la stratégie par défaut.
 seule. Les composants n'appellent pas HTTP eux-mêmes.
 
 **Composant de présentation** — Composant qui reçoit des entrées et émet des événements, sans connaître ni
-HTTP ni le store (`analysis-panel` et ses enfants). Facile à tester et à réutiliser.
+HTTP ni le store (`coach-card`, `theoretical-moves`, `video-list`…). Facile à tester et à réutiliser.
 
 **Anti-rebond** (*debounce*) — Attendre que l'utilisateur ait fini d'agir avant de lancer un traitement :
 500 ms après le dernier coup, une seule analyse part. `switchMap` annule l'appel précédent s'il est en vol.
