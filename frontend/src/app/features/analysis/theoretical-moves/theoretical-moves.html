@@ -1,0 +1,51 @@
+<table class="moves">
+  <caption>
+    Coups des maîtres (cliquer pour jouer)
+  </caption>
+  <thead>
+    <tr>
+      <th scope="col">Coup</th>
+      <th scope="col">Parties</th>
+      <th scope="col">Blancs / nulles / Noirs</th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (m of moves(); track m.uci) {
+      <tr>
+        <td>
+          <button
+            type="button"
+            class="move"
+            (click)="playMove.emit(m.uci)"
+            [title]="'Jouer ' + m.san"
+          >
+            {{ m.san }}
+          </button>
+        </td>
+        <td class="num">{{ m.games | number }}</td>
+        <td>
+          <div
+            class="bar"
+            role="img"
+            [attr.aria-label]="
+              'Blancs ' +
+              (m.white_rate | percent) +
+              ', nulles ' +
+              (m.draw_rate | percent) +
+              ', Noirs ' +
+              (m.black_rate | percent)
+            "
+          >
+            <span class="white" [style.width.%]="m.white_rate * 100"></span>
+            <span class="draw" [style.width.%]="m.draw_rate * 100"></span>
+            <span class="black" [style.width.%]="m.black_rate * 100"></span>
+          </div>
+          <small
+            >{{ m.white_rate | percent }} / {{ m.draw_rate | percent }} /
+            {{ m.black_rate | percent }}</small
+          >
+        </td>
+      </tr>
+    }
+  </tbody>
+</table>

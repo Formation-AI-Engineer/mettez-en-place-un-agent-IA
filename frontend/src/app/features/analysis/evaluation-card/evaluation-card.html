@@ -1,0 +1,23 @@
+@let ev = evaluation();
+<div class="card">
+  <h3>
+    Évaluation Stockfish <small>(profondeur {{ ev.depth }})</small>
+  </h3>
+  <p class="verdict">{{ verdict() }}</p>
+  @if (ev.best_move && ev.best_move_uci) {
+    <p>
+      Meilleur coup :
+      <button
+        type="button"
+        class="move"
+        (click)="playMove.emit(ev.best_move_uci)"
+        [title]="'Jouer ' + ev.best_move"
+      >
+        {{ ev.best_move }}
+      </button>
+      @if (ev.pv.length > 1) {
+        <small class="muted">suite : {{ ev.pv.join(' ') }}</small>
+      }
+    </p>
+  }
+</div>

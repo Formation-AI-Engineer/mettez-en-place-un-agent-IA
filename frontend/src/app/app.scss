@@ -1,57 +1,92 @@
 :host {
   display: block;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  color: #1f2937;
+  min-height: 100vh;
+}
+
+.topbar {
+  padding: 1rem 1.5rem 0;
+
+  h1 {
+    margin: 0;
+    font-size: 1.5rem;
+  }
+
+  .tagline {
+    margin: 0.25rem 0 0;
+    color: var(--muted);
+  }
 }
 
 .layout {
   display: grid;
-  grid-template-columns: minmax(0, 520px) minmax(280px, 1fr);
+  grid-template-columns: minmax(0, 520px) minmax(300px, 1fr);
   gap: 2rem;
   padding: 1.5rem;
-  max-width: 1200px;
+  max-width: 1280px;
   margin: 0 auto;
 }
 
 @media (max-width: 900px) {
   .layout {
     grid-template-columns: 1fr;
+    padding: 1rem;
   }
 }
 
-h1 {
-  font-size: 1.5rem;
-  margin: 0 0 1rem;
-}
-
 .toolbar {
-  margin-top: 0.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  align-items: flex-end;
+  margin-bottom: 0.75rem;
+
+  label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+
+  .buttons {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
 }
 
-button {
-  padding: 0.5rem 1rem;
-  border: 1px solid #1e3a8a;
-  border-radius: 6px;
-  background: #1e3a8a;
-  color: #fff;
-  cursor: pointer;
-}
-
-.fen code {
+.fen {
+  margin: 0.75rem 0 0;
   font-size: 0.85rem;
-  word-break: break-all;
+
+  code {
+    word-break: break-all;
+  }
 }
 
 .agent-panel {
-  background: #f3f4f6;
-  border-radius: 8px;
-  padding: 1rem 1.25rem;
+  min-width: 0;
 }
 
-.muted {
-  color: #6b7280;
-}
+.statusbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 0.5rem 1.5rem 1rem;
+  font-size: 0.8rem;
+  color: var(--muted);
 
-.error {
-  color: #b91c1c;
+  .ok::before,
+  .warn::before {
+    content: '●';
+    margin-right: 0.3rem;
+  }
+
+  .ok::before {
+    color: #15803d;
+  }
+
+  .warn::before {
+    color: #b91c1c;
+  }
 }

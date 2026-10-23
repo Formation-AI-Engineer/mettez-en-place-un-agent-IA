@@ -84,21 +84,24 @@ Légende : `[x]` fait · `[ ]` à faire · `[~]` en cours
 - [x] `GET /api/v1/videos/{opening}` : titre, chaîne, durée, vues, miniature, URL et URL d'intégration (`embed_url`) ; 503 si clé refusée, quota ou réseau
 - [x] Nœud `videos` branché en parallèle (fan-out) de `contexte_rag` / `evaluation_stockfish`, `redaction` attend les deux ; sans nom d'ouverture, pas d'appel
 - [x] Tests : service (MockTransport, filtres, codes d'erreur, cache), route, graphe ; tests réels ignorés sans clé
-- [ ] Lecture embarquée (iframe YouTube) côté front → étape 5 (`embed_url` déjà fourni)
+- [x] Lecture embarquée (iframe YouTube) côté front (étape 5, `video-list`)
 
 ---
 
-## Étape 5 – Interface Angular
+## Étape 5 – Interface Angular ✅
 
 - [x] Échiquier interactif `ngx-chess-board` intégré, FEN synchronisée
-- [ ] `services/chess-agent.service.ts` : appels HTTP au backend, typage des réponses
-- [ ] Panneau de recommandations : coups théoriques (avec statistiques), explication de l'agent, évaluation Stockfish
-- [ ] Panneau vidéos : liens et lecteur intégré
-- [ ] Indicateurs de chargement et messages d'erreur réseau
-- [ ] Déclenchement de l'analyse à chaque coup, avec anti-rebond pour limiter les appels
-- [ ] Bouton « jouer le coup recommandé » sur l'échiquier
-- [ ] Positions de démonstration pré-chargées (menu déroulant)
-- [ ] Mise en page responsive, expérience utilisateur claire pour un jeune joueur
+- [x] `core/services/chess-agent.ts` : client HTTP typé (`core/models/analysis.ts` reflète `AnalyzeResponse`)
+- [x] `core/services/analysis-store.ts` : état de l'analyse en signaux (`status`, `result`, `error`), anti-rebond 500 ms + `switchMap` (une seule analyse en vol, toujours la dernière position)
+- [x] Panneau de recommandations (`features/analysis/`) : explication (avec avertissement si texte de secours), coups des maîtres avec barres de résultats, évaluation Stockfish en langage courant, extraits Wikichess avec palier et source, trace des décisions dépliable
+- [x] Panneau vidéos : miniatures, lien YouTube, un seul lecteur intégré à la fois (`DomSanitizer`)
+- [x] Indicateurs de chargement et messages d'erreur (422, 503, backend arrêté), barre d'état de l'API en pied de page
+- [x] Déclenchement de l'analyse à chaque coup (souris ou code), via l'événement `moveChange` de l'échiquier
+- [x] Clic sur un coup des maîtres ou sur le meilleur coup Stockfish : le coup est joué sur l'échiquier, ce qui relance l'analyse
+- [x] Positions de démonstration (menu déroulant), nouvelle partie, annuler le coup, retourner l'échiquier
+- [x] Mise en page responsive (une colonne sous 900 px, échiquier redimensionné), locale `fr-FR`, labels ARIA
+- [x] Bonnes pratiques Angular 21 : composants standalone, `OnPush`, signaux et `input()` / `output()` / `viewChild()`, `inject()`, nouveau control flow, nommage du guide de style (pas de suffixe `Component`), composants de présentation sans HTTP
+- [x] Tests vitest (21) : client HTTP (`HttpTestingController`), store (anti-rebond, erreurs), composants, pipes ; `npx ng test --watch=false`
 
 ---
 

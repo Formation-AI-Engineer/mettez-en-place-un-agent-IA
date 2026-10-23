@@ -1,46 +1,82 @@
-import { Component, ViewChild, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { KeyValuePipe } from '@angular/common';
-import { HttpClient } from '@angular/common/http';
-import { MoveChange, NgxChessBoardModule, NgxChessBoardView } from 'ngx-chess-board';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { catchError, of } from 'rxjs';
 
-interface HealthResponse {
-  status: string;
-  app: string;
-  env: string;
-  services: Record<string, string>;
-}
+import { DEMO_POSITIONS, START_FEN } from './core/demo-positions';
+import { AnalysisStore } from './core/services/analysis-store';
+import { ChessAgent } from './core/services/chess-agent';
+import { AnalysisPanel } from './features/analysis/analysis-panel/analysis-panel';
+import { ChessBoard } from './features/board/chess-board/chess-board';
 
+/**
+ * Coquille de l'application : l'échiquier à gauche, le panneau de l'agent à droite.
+ * Chaque changement de position (coup joué, position de démo, annulation) déclenche une analyse via le store.
+ */
 @Component({
   selector: 'app-root',
-  imports: [NgxChessBoardModule, KeyValuePipe],
+  imports: [ChessBoard, AnalysisPanel, KeyValuePipe],
   templateUrl: './app.html',
   styleUrl: './app.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(window:resize)': 'onResize()' },
 })
 export class App {
-  private readonly http = inject(HttpClient);
+  private readonly api = inject(ChessAgent);
+  protected readonly store = inject(AnalysisStore);
+  private readonly board = viewChild.required(ChessBoard);
 
-  @ViewChild('board', { static: false }) board!: NgxChessBoardView;
+  protected readonly demos = DEMO_POSITIONS;
+  protected readonly fen = signal(START_FEN);
+  protected readonly flipped = signal(false);
+  private readonly viewportWidth = signal(window.innerWidth);
+  protected readonly boardSize = computed(() => Math.min(480, this.viewportWidth() - 32));
 
-  protected readonly fen = signal('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1');
-  protected readonly lastMove = signal<string | null>(null);
-  protected readonly health = signal<HealthResponse | null>(null);
-  protected readonly healthError = signal<string | null>(null);
+  protected readonly health = toSignal(this.api.health().pipe(catchError(() => of(null))), {
+    initialValue: undefined,
+  });
 
   constructor() {
-    this.http.get<HealthResponse>('/api/v1/healthcheck').subscribe({
-      next: (h) => this.health.set(h),
-      error: (err) => this.healthError.set(err?.message ?? 'API injoignable'),
-    });
+    this.store.analyze(START_FEN);
   }
 
-  onMove(move: MoveChange): void {
-    this.lastMove.set(move.pgn?.pgn ?? null);
-    this.fen.set(move.fen);
+  protected onFen(fen: string): void {
+    this.fen.set(fen);
+    this.store.analyze(fen);
   }
 
-  reset(): void {
-    this.board.reset();
-    this.lastMove.set(null);
-    this.fen.set(this.board.getFEN());
+  protected onPlayMove(uci: string): void {
+    this.board().playMove(uci); // l'échiquier émettra fenChange → onFen → analyse
+  }
+
+  protected onDemoChange(event: Event): void {
+    const fen = (event.target as HTMLSelectElement).value;
+    if (fen) {
+      this.board().setFen(fen);
+    }
+  }
+
+  protected reset(): void {
+    this.board().reset();
+  }
+
+  protected undo(): void {
+    this.board().undo();
+  }
+
+  protected reverse(): void {
+    this.board().reverse();
+    this.flipped.update((f) => !f);
+  }
+
+  protected onResize(): void {
+    this.viewportWidth.set(window.innerWidth);
   }
 }

@@ -1,0 +1,51 @@
+.moves {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+
+  caption {
+    text-align: left;
+    font-weight: 600;
+    margin-bottom: 0.4rem;
+  }
+
+  th,
+  td {
+    padding: 0.3rem 0.4rem;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .num {
+    text-align: right;
+    white-space: nowrap;
+  }
+}
+
+.move {
+  font-family: var(--mono);
+  font-weight: 600;
+  padding: 0.25rem 0.6rem;
+}
+
+.bar {
+  display: flex;
+  height: 8px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--border);
+
+  .white {
+    background: #e5e7eb;
+  }
+  .draw {
+    background: #9ca3af;
+  }
+  .black {
+    background: #1f2937;
+  }
+}
+
+small {
+  color: var(--muted);
+}

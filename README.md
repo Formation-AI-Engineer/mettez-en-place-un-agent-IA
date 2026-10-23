@@ -141,7 +141,7 @@ backend/
   scripts/        # ingestion Wikichess -> Milvus
   tests/
 frontend/
-  src/app/        # application Angular 21
+  src/app/        # application Angular 21 : core (modèles, client API, store), features (échiquier, analyse), shared
   projects/       # librairie ngx-chess-board (sources embarquées)
 docs/
   enonce/         # énoncé OpenClassrooms (PDF)
@@ -180,6 +180,6 @@ Pour présenter le projet (démo, chaîne d'un appel API, points à discuter) : 
 - [x] Étape 2 – Agent LangGraph : `/moves/{fen}` (Lichess), `/evaluate/{fen}` (Stockfish), `/agent/analyze`
 - [x] Étape 3 – RAG Wikichess dans Milvus : `/vector-search`
 - [x] Étape 4 – Vidéos YouTube : `/videos/{opening}`
-- [ ] Étape 5 – Interface Angular avec échiquier et panneau de recommandations
+- [x] Étape 5 – Interface Angular avec échiquier et panneau de recommandations
 - [ ] Étape 6 – Packaging final et démonstration
 - [ ] Étape 7 – Étude de faisabilité du système d'analyse vidéo (MCP)

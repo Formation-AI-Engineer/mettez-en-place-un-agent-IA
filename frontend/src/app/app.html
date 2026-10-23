@@ -1,32 +1,55 @@
+<header class="topbar">
+  <h1>Chess Opening Agent</h1>
+  <p class="tagline">Un entraîneur d'ouvertures : coups des maîtres, idées, vidéos.</p>
+</header>
+
 <main class="layout">
   <section class="board-panel">
-    <h1>Chess Opening Agent</h1>
-    <ngx-chess-board #board [size]="480" [showCoords]="true" (moveChange)="onMove($event)"></ngx-chess-board>
     <div class="toolbar">
-      <button type="button" (click)="reset()">Nouvelle partie</button>
+      <label>
+        Position de démonstration
+        <select (change)="onDemoChange($event)" aria-label="Choisir une position de démonstration">
+          <option value="">— choisir —</option>
+          @for (d of demos; track d.fen) {
+            <option [value]="d.fen">{{ d.label }}</option>
+          }
+        </select>
+      </label>
+      <div class="buttons">
+        <button type="button" (click)="reset()">Nouvelle partie</button>
+        <button type="button" class="secondary" (click)="undo()">Annuler le coup</button>
+        <button type="button" class="secondary" (click)="reverse()">
+          {{ flipped() ? 'Blancs en bas' : 'Noirs en bas' }}
+        </button>
+      </div>
     </div>
-    <p class="fen"><strong>FEN :</strong> <code>{{ fen() }}</code></p>
-    @if (lastMove()) {
-      <p><strong>Dernier coup :</strong> {{ lastMove() }}</p>
-    }
+
+    <app-chess-board [size]="boardSize()" (fenChange)="onFen($event)" />
+
+    <p class="fen">
+      <strong>FEN</strong> <code>{{ fen() }}</code>
+    </p>
   </section>
 
   <aside class="agent-panel">
-    <h2>Agent</h2>
-    <p class="muted">Les recommandations de l'agent (coups théoriques, contexte, vidéos) s'afficheront ici.</p>
-
-    <h3>État de l'API</h3>
-    @if (health(); as h) {
-      <p>Statut : <strong>{{ h.status }}</strong> ({{ h.env }})</p>
-      <ul>
-        @for (entry of h.services | keyvalue; track entry.key) {
-          <li>{{ entry.key }} : {{ entry.value }}</li>
-        }
-      </ul>
-    } @else if (healthError()) {
-      <p class="error">{{ healthError() }}</p>
-    } @else {
-      <p class="muted">Vérification en cours…</p>
-    }
+    <app-analysis-panel
+      [result]="store.result()"
+      [status]="store.status()"
+      [error]="store.error()"
+      (playMove)="onPlayMove($event)"
+    />
   </aside>
 </main>
+
+<footer class="statusbar">
+  @if (health(); as h) {
+    <span [class.ok]="h.status === 'ok'" [class.warn]="h.status !== 'ok'">API {{ h.status }}</span>
+    @for (s of h.services | keyvalue; track s.key) {
+      <span class="service" [class.ok]="s.value === 'up'" [class.warn]="s.value !== 'up'"
+        >{{ s.key }} {{ s.value }}</span
+      >
+    }
+  } @else if (health() === null) {
+    <span class="warn">API injoignable</span>
+  }
+</footer>

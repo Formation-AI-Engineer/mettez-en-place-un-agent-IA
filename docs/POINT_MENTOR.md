@@ -223,3 +223,29 @@ vectorielle, elle montre le RAG « classique ». Autres pistes : un modèle d'em
   (YouTube ≈ 0,5 s, Stockfish 1 à 2 s). Les vidéos ne vont pas dans le prompt : le LLM n'a rien à en dire.
 - **Questions** : les vidéos doivent-elles être proposées en français en priorité (quitte à en trouver
   moins) ? Faut-il un cache plus long que 24 h pour YouTube (les bonnes vidéos changent peu) ?
+
+## Étape 5 – Front Angular
+
+### 23. Front : signaux, store, composants de présentation, contrat API en snake_case ❓
+
+- **Architecture** : `core/` (modèles, client HTTP, store), `features/` (échiquier, analyse), `shared/`
+  (pipes). Un seul service parle à HTTP (`ChessAgent`), un seul détient l'état (`AnalysisStore`, signaux en
+  lecture seule). Les composants d'analyse sont de pure présentation : entrées `input()`, sorties `output()`,
+  `OnPush`. Nommage du guide de style Angular 20+ (`chess-board.ts`, classe `ChessBoard`), c'est ce que
+  génère le CLI du projet.
+- **Anti-rebond** : `debounceTime(500)` puis `switchMap` dans le store. Un joueur qui enchaîne trois coups
+  ne déclenche qu'une analyse, celle de la dernière position, et l'appel précédent est annulé s'il est
+  encore en vol. Test dédié.
+- **Jouer le coup recommandé** : le clic appelle `ChessBoard.playMove(uci)` ; la librairie émet
+  `moveChange` comme pour un coup à la souris, donc le même chemin relance l'analyse. Promotion UCI
+  (`e7e8q`) traduite en indice de la librairie.
+- **Vidéos** : un seul lecteur intégré à la fois, ouvert au clic sur la miniature ; l'URL d'intégration passe
+  par `DomSanitizer.bypassSecurityTrustResourceUrl`. Trois iframes chargées d'office auraient pesé sur la page.
+- **Contrat API** : les interfaces TypeScript reprennent les noms snake_case du JSON (`coups_theoriques`,
+  `explication_source`). Pas de couche de conversion camelCase : moins de code, et ce que Swagger affiche est
+  ce que le front reçoit. À discuter : un mapper serait plus « Angular », au prix d'un fichier de plus.
+- **Latence** : une analyse complète prend 5 à 10 s (LLM, YouTube, Stockfish). Le panneau affiche
+  « Analyse en cours… » et garde le résultat précédent visible. Premier appel après un redémarrage du backend :
+  jusqu'à 60 s, le temps de charger le modèle d'embedding (chargement paresseux).
+- **Questions** : faut-il un mapper camelCase ? Faut-il mémoriser les analyses côté front (navigation
+  annuler/rejouer) ou laisser le cache Mongo faire ?

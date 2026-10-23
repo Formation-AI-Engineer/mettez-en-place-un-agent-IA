@@ -1,0 +1,29 @@
+<div class="card">
+  <h3>
+    Encyclopédie Wikichess
+    @if (mode(); as m) {
+      <span class="badge" [title]="'Palier de recherche : ' + modeLabel(m)">{{
+        modeLabel(m)
+      }}</span>
+    }
+  </h3>
+  @for (p of passages(); track p.article_id) {
+    <article class="passage">
+      <p class="meta">
+        <strong>{{ p.opening }}</strong>
+        @if (p.eco) {
+          <span class="eco">{{ p.eco }}</span>
+        }
+        @if (p.line) {
+          <code>{{ p.line }}</code>
+        }
+      </p>
+      <p class="text" lang="en">{{ p.text }}</p>
+      <a [href]="p.source_url" target="_blank" rel="noopener"
+        >Source : article {{ p.article_id }} sur ficgs.com</a
+      >
+    </article>
+  } @empty {
+    <p class="muted">Aucun extrait assez proche de cette position.</p>
+  }
+</div>

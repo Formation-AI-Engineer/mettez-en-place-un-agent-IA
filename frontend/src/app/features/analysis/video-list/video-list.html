@@ -1,0 +1,37 @@
+<div class="card">
+  <h3>Vidéos</h3>
+  @if (selectedUrl(); as url) {
+    <div class="player">
+      <iframe
+        [src]="url"
+        title="Lecteur YouTube"
+        allow="accelerometer; encrypted-media; picture-in-picture"
+        allowfullscreen
+        loading="lazy"
+      ></iframe>
+    </div>
+  }
+  <ul class="videos">
+    @for (v of videos(); track v.video_id) {
+      <li [class.active]="v.video_id === selectedId()">
+        <button
+          type="button"
+          class="thumb"
+          (click)="select(v)"
+          [title]="selectedId() === v.video_id ? 'Fermer le lecteur' : 'Regarder ici'"
+        >
+          <img [src]="v.thumbnail" [alt]="''" width="120" height="68" loading="lazy" />
+        </button>
+        <div class="info">
+          <a [href]="v.url" target="_blank" rel="noopener">{{ v.title }}</a>
+          <small
+            >{{ v.channel }} · {{ v.duration_seconds | duration }} ·
+            {{ v.views | number }} vues</small
+          >
+        </div>
+      </li>
+    } @empty {
+      <li class="muted">Aucune vidéo trouvée pour cette ouverture.</li>
+    }
+  </ul>
+</div>

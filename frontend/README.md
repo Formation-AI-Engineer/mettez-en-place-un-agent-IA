@@ -12,3 +12,30 @@ En développement, `proxy.conf.json` redirige `/api` vers le backend FastAPI (`h
 En Docker, c'est nginx qui joue ce rôle (voir `nginx.conf`).
 
 La librairie `ngx-chess-board` est embarquée dans `projects/ngx-chess-board` (voir le README racine).
+
+## Structure (guide de style Angular 20+ : pas de suffixe `Component` / `Service`)
+
+```
+src/app/
+  app.ts                      # coquille : échiquier + panneau, positions de démo, barre d'état de l'API
+  app.config.ts               # HttpClient, locale fr-FR
+  core/
+    models/analysis.ts        # contrat de l'API (AnalyzeResponse…), mêmes noms de champs que le JSON
+    services/chess-agent.ts   # client HTTP, une méthode par route
+    services/analysis-store.ts# état de l'analyse en signaux, anti-rebond + switchMap
+    demo-positions.ts
+  features/
+    board/chess-board/        # enveloppe de ngx-chess-board : playMove(uci), setFen, reset, undo, reverse
+    analysis/                 # composants de présentation : analysis-panel, theoretical-moves,
+                              # evaluation-card, context-passages, video-list, decisions-trace
+  shared/pipes/duration.ts
+```
+
+Flux : un coup (souris, bouton « jouer », position de démo) → `ChessBoard` émet `fenChange` → `App` appelle
+`AnalysisStore.analyze(fen)` → après 500 ms sans nouveau coup, `POST /api/v1/agent/analyze` → les signaux
+`status`, `result`, `error` alimentent `AnalysisPanel`.
+
+```bash
+npx ng test --watch=false   # tests unitaires (vitest)
+npx prettier --write "src/**/*.{ts,html,scss}"
+```

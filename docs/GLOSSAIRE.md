@@ -201,6 +201,25 @@ dans l'environnement (`.env`), jamais dans Git.
 **Composant standalone** — Composant Angular moderne qui déclare lui-même ses imports, sans `NgModule`.
 
 **Signal** — Conteneur de valeur réactif d'Angular : la vue se met à jour quand `signal.set()` est appelé.
+`computed()` dérive un signal d'autres signaux ; `input()`, `output()`, `viewChild()` sont les versions signal
+des anciens décorateurs `@Input`, `@Output`, `@ViewChild`.
+
+**OnPush** — Stratégie de détection de changements : le composant n'est re-rendu que si une entrée ou un
+signal change. Plus rapide et plus prévisible que la stratégie par défaut.
+
+**Store** — Service qui détient l'état partagé (ici l'analyse courante) et l'expose en signaux en lecture
+seule. Les composants n'appellent pas HTTP eux-mêmes.
+
+**Composant de présentation** — Composant qui reçoit des entrées et émet des événements, sans connaître ni
+HTTP ni le store (`analysis-panel` et ses enfants). Facile à tester et à réutiliser.
+
+**Anti-rebond** (*debounce*) — Attendre que l'utilisateur ait fini d'agir avant de lancer un traitement :
+500 ms après le dernier coup, une seule analyse part. `switchMap` annule l'appel précédent s'il est en vol.
+
+**DomSanitizer** — Service Angular qui autorise explicitement une URL ou un HTML jugé sûr. Nécessaire pour
+mettre l'URL d'intégration YouTube dans une `iframe`.
+
+**vitest** — Lanceur de tests JavaScript utilisé par `ng test` depuis Angular 20 (à la place de Karma).
 
 **ngx-chess-board** — Composant Angular d'échiquier imposé par l'énoncé. Le paquet npm étant cassé, ses sources
 sont embarquées dans `frontend/projects/` (comme dans le dépôt OpenClassrooms `material-chessboard`).

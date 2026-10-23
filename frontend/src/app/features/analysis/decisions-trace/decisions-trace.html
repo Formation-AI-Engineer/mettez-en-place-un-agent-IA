@@ -1,0 +1,22 @@
+<details class="card trace">
+  <summary>
+    Chemin suivi par l'agent ({{ decisions().length }} étapes)
+    @if (errors().length) {
+      <span class="badge warn">{{ errors().length }} service(s) indisponible(s)</span>
+    }
+  </summary>
+  <ol>
+    @for (d of decisions(); track $index) {
+      <li>
+        <code>{{ d }}</code>
+      </li>
+    }
+  </ol>
+  @if (errors().length) {
+    <ul class="errors">
+      @for (e of errors(); track $index) {
+        <li>{{ e }}</li>
+      }
+    </ul>
+  }
+</details>

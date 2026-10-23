@@ -1,0 +1,7 @@
+<ngx-chess-board
+  #board
+  [size]="size()"
+  [showCoords]="true"
+  [showLastMove]="true"
+  (moveChange)="onMove($event)"
+></ngx-chess-board>
