@@ -272,3 +272,14 @@ Ces noms n'existent pas hors de Docker : depuis la machine, on passe par `localh
 **WSL2** — Sous-système Linux de Windows dans lequel tournent Docker et le projet.
 
 **POC** (*Proof of Concept*) — Prototype destiné à démontrer la faisabilité, pas un produit fini.
+
+**Rechargement à chaud** (*hot reload*) — Le serveur relit le code dès qu'un fichier change (`uvicorn --reload`,
+`ng serve`). Possible en Docker grâce au bind mount `./backend/app:/app/app`. Réservé au développement.
+
+**Installation fraîche** — Démarrage sans aucune donnée existante : `docker compose down -v` supprime conteneurs
+et volumes, `up --build` reconstruit tout. C'est le test qui prouve qu'un clone du dépôt suffit à faire tourner
+le projet (à l'ingestion Wikichess près).
+
+**`depends_on` + `condition: service_healthy`** — Compose n'attend par défaut que le *démarrage* d'un service ;
+avec la condition, il attend que son healthcheck soit vert. C'est ce qui fait patienter l'API pendant les 30 à
+90 s de démarrage de Milvus.

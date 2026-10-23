@@ -107,14 +107,22 @@ Légende : `[x]` fait · `[ ]` à faire · `[~]` en cours
 
 ## Étape 6 – Packaging et démonstration
 
-- [ ] `docker-compose.yml` complet, test depuis une installation fraîche (`docker compose down -v && up --build`)
-- [ ] Persistance vérifiée : `docker volume ls`, `docker volume inspect`, recréation des conteneurs
-- [ ] Script ou commande d'ingestion Wikichess exécutable en une ligne après le démarrage
-- [ ] README détaillé : prérequis, clés d'API, démarrage, ingestion, scénario de démo
-- [ ] Application accessible depuis l'extérieur de la machine (`0.0.0.0`, ports documentés)
-- [ ] Test de bout en bout : échiquier → agent → Lichess / Stockfish / Milvus / YouTube → affichage
-- [ ] Jeu de positions intéressantes pour la démo (théorie connue, sortie de théorie, piège d'ouverture)
-- [ ] Nettoyage du code, lint (`uv run ruff check`), tests verts
+- [x] `docker-compose.yml` complet, test depuis une installation fraîche (23 octobre 2026 :
+      `docker compose --profile tools down -v && docker compose up --build -d`, pile saine en 86 s)
+- [x] Persistance vérifiée : 4 volumes nommés, `docker compose down && up -d` → 15 articles Mongo, 15 chunks
+      Milvus et caches toujours là
+- [x] Ingestion Wikichess en une ligne : `docker compose exec backend python scripts/ingest_wikichess.py`
+      (258 s pour 15 pages)
+- [x] README détaillé : démarrage, ingestion, durées mesurées, scénario de démo, accès externe, dépannage
+- [x] Application accessible depuis l'extérieur de la machine (ports sur `0.0.0.0`, chemin API relatif via
+      nginx, note WSL2)
+- [x] Test de bout en bout par le proxy nginx du front : Italienne → Lichess + Milvus (FEN exacte) + YouTube +
+      LLM en 3 s, puis 1 s (caches Mongo) ; Blackburne-Kostić → Stockfish
+- [x] Jeu de positions de démo : 10 positions dans le front (départ, 1. e4, Sicilienne, Italienne, Espagnole,
+      Gambit dame, Petrov, piège Blackburne-Kostić, hors théorie, mat du berger), tableau dans EXEMPLES_API
+- [x] Lint et tests : `ruff check` propre, 130 tests backend, prettier propre, 25 tests front
+- [ ] À décider : versionner les 15 pages Wikichess (`data/raw/`, 456 Ko) pour qu'un clone frais puisse
+      ingérer sans passer par le navigateur
 
 ---
 

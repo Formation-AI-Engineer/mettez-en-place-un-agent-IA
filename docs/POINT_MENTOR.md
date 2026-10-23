@@ -250,3 +250,32 @@ vectorielle, elle montre le RAG « classique ». Autres pistes : un modèle d'em
   jusqu'à 60 s, le temps de charger le modèle d'embedding (chargement paresseux).
 - **Questions** : faut-il un mapper camelCase ? Faut-il mémoriser les analyses côté front (navigation
   annuler/rejouer) ou laisser le cache Mongo faire ?
+
+## Étape 6 – Packaging et démonstration
+
+### 24. Compose en mode développement, données hors Git, mesures d'une installation fraîche ❓
+
+- **Un seul compose, orienté développement** : le code du backend est monté en volume avec `--reload`, les
+  tests et ruff sont dans l'image (`uv sync` sans `--no-dev`). Pour un POC évalué sur une machine, c'est ce
+  qui permet de modifier, tester et montrer sans reconstruire. Une image de production retirerait les
+  montages, le `--reload` et le groupe dev (deux lignes dans le Dockerfile et le compose). À discuter : faut-il
+  un `docker-compose.prod.yml` dès maintenant ?
+- **Ordre de démarrage** : `depends_on` avec `condition: service_healthy` sur MongoDB et Milvus, et un
+  healthcheck sur l'API. Mesuré après `down -v` : pile saine en 86 s, Milvus étant le plus lent. Sans ces
+  conditions, l'API démarre avant Milvus et le premier healthcheck est faux.
+- **Persistance** : quatre volumes nommés (Mongo, Milvus, etcd, MinIO). `down` les garde, `down -v` les
+  supprime ; vérifié par un arrêt/redémarrage : 15 articles, 15 chunks, caches intacts. Le modèle d'embedding
+  (470 Mo) est un bind mount `./models` : téléchargé une fois, partagé entre reconstructions d'image.
+- **Les pages Wikichess ne sont pas dans Git** : ficgs.com interdit les robots, les 15 pages sont enregistrées
+  à la main et `data/raw/` est ignoré. Conséquence : un clone frais ne peut pas ingérer sans refaire ces
+  enregistrements. Les versionner (456 Ko, textes issus de Wikipédia) rendrait l'installation reproductible
+  en une commande. Question pour le mentor : acceptable pour un dépôt de formation ?
+- **Accès externe** : ports publiés sur `0.0.0.0`, front qui appelle `/api/v1` en relatif derrière nginx,
+  donc aucune configuration CORS à adapter selon l'adresse. Sous WSL2, l'ouverture au réseau local dépend du
+  pare-feu et du mode réseau de WSL, documenté sans être testé ici.
+- **Mesures pour la soutenance** : ingestion 258 s pour 15 pages (CPU partagé avec Milvus), première analyse
+  3 s après ingestion, 1 s en cache. Un test Stockfish a expiré une fois pendant que le front se reconstruisait
+  en parallèle (7/7 au second passage) : les tests Stockfish dépendent de la charge machine, à garder en tête
+  si la CI tourne sur une petite machine.
+- **Questions** : versionner `data/raw/` ? Un compose de production ? Faut-il lancer l'ingestion
+  automatiquement au démarrage (service `ingest` à usage unique) plutôt qu'à la main ?

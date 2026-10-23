@@ -22,6 +22,18 @@ export const DEMO_POSITIONS: readonly DemoPosition[] = [
     fen: 'r1bqkbnr/1ppp1ppp/p1n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 4',
   },
   {
+    label: 'Gambit dame : 1. d4 d5 2. c4',
+    fen: 'rnbqkbnr/ppp1pppp/8/3p4/2PP4/8/PP2PPPP/RNBQKBNR b KQkq c3 0 2',
+  },
+  {
+    label: 'Petrov : 1. e4 e5 2. Cf3 Cf6',
+    fen: 'rnbqkb1r/pppp1ppp/5n2/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3',
+  },
+  {
+    label: 'Piège : gambit Blackburne-Kostić 3...Cd4',
+    fen: 'r1bqkbnr/pppp1ppp/8/4p3/2BnP3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4',
+  },
+  {
     label: 'Hors théorie : 1. h4 a5 2. h5',
     fen: 'rnbqkbnr/1ppppppp/8/p6P/8/8/PPPPPPP1/RNBQKBNR b KQkq - 0 2',
   },

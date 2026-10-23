@@ -23,6 +23,9 @@ Dans Swagger, la FEN se colle telle quelle, avec ses espaces : l'encodage est fa
 | 7 | Mat du berger (partie finie) | `r1bqkb1r/pppp1Qpp/2n2n2/4p3/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 0 4` | `game_over: true`, `mate_in: 0`, aucun coup |
 | 8 | FEN invalide | `pas/une/fen` | **422** « FEN invalide » |
 | 9 | Position illégale (deux fous blancs de trop) | `r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK1NR b KQkq - 3 3` | **422** « position illégale » |
+| 10 | Gambit dame 1. d4 d5 2. c4 | `rnbqkbnr/ppp1pppp/8/3p4/2PP4/8/PP2PPPP/RNBQKBNR b KQkq c3 0 2` | Queen's Gambit (D06), c6 / e6 / dxc4 ; agent : `contexte_mode: "fen"` (article Wikichess 16 par position exacte) |
+| 11 | Petrov 1. e4 e5 2. Nf3 Nf6 | `rnbqkb1r/pppp1ppp/5n2/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3` | Petrov's Defense (C42), Nxe5 ; agent : `contexte_mode: "vectoriel"` (aucun article sur cette position, recherche par similarité) |
+| 12 | Piège : gambit Blackburne-Kostić 1. e4 e5 2. Nf3 Nc6 3. Bc4 Nd4 | `r1bqkbnr/pppp1ppp/8/4p3/2BnP3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4` | ouverture nommée par Lichess mais `in_theory: false` (moins de 10 parties de maîtres par coup) : Stockfish ≈ +1,2 pour les Blancs, 3 vidéos quand même |
 
 Pour visualiser une FEN : https://lichess.org/editor puis coller la FEN dans le champ en bas.
 

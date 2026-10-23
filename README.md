@@ -14,7 +14,7 @@ Projet réalisé dans le cadre du parcours *AI Engineer* d'OpenClassrooms (proje
 
 ```
 ┌──────────────┐   HTTP /api/v1   ┌──────────────┐        ┌────────────┐
-│  Angular 21  │ ───────────────▶ │   FastAPI    │ ─────▶ │  MongoDB   │  sessions, cache API
+│  Angular 21  │ ───────────────▶ │   FastAPI    │ ─────▶ │  MongoDB   │  cache API, articles
 │ ngx-chess-   │  (proxy nginx)   │  LangGraph   │        └────────────┘
 │   board      │ ◀─────────────── │   agent      │ ─────▶ ┌────────────┐
 └──────────────┘                  │              │        │   Milvus   │  embeddings Wikichess
@@ -30,7 +30,7 @@ Projet réalisé dans le cadre du parcours *AI Engineer* d'OpenClassrooms (proje
 |------------|--------------------------------------------------------|-----------|
 | `frontend` | Interface Angular + échiquier, servie par nginx        | 4200      |
 | `backend`  | API FastAPI, agent LangGraph, Stockfish embarqué       | 8000      |
-| `mongo`    | Historique des sessions, cache des appels externes     | 27017     |
+| `mongo`    | Cache des appels Lichess/YouTube, articles Wikichess   | 27017     |
 | `milvus`   | Base vectorielle (avec `etcd` et `minio`)              | 19530     |
 | `ollama`   | LLM local optionnel (profil `local-llm`)               | 11434     |
 
@@ -45,12 +45,28 @@ Projet réalisé dans le cadre du parcours *AI Engineer* d'OpenClassrooms (proje
 ```bash
 git clone <url-du-depot> && cd Projet13
 cp .env.example .env          # puis renseigner les clés d'API
-docker compose up --build
+docker compose up --build -d  # attend que MongoDB et Milvus soient « healthy » avant de lancer l'API
+docker compose ps             # tous les services « Up », backend « healthy »
 ```
 
 - Interface : http://localhost:4200
 - Documentation de l'API (Swagger) : http://localhost:8000/docs
 - Vérification de santé : http://localhost:8000/api/v1/healthcheck
+
+Puis, une seule fois, indexer les articles Wikichess dans Milvus (voir [docs/INGESTION.md](docs/INGESTION.md)
+pour enregistrer les pages dans `data/raw/wikichess/`, le site interdisant les robots) :
+
+```bash
+docker compose exec backend python scripts/ingest_wikichess.py
+```
+
+Sans cette étape, tout fonctionne mais l'agent n'a pas de contexte encyclopédique (`contexte: []`,
+`contexte_mode: "aucun"`).
+
+Durées mesurées (WSL2, 4 cœurs, images déjà téléchargées) : pile saine en **90 s** (Milvus est le plus long),
+ingestion de 15 pages en **4 min** (le modèle d'embedding est déjà dans `./models/` ; compter 1 min de plus et
+470 Mo au tout premier lancement), première analyse par l'agent en **3 à 10 s**, puis **1 s** sur une position
+déjà vue (caches MongoDB).
 
 ### Clés d'API nécessaires (toutes gratuites)
 
@@ -100,6 +116,56 @@ structurés et ne manipule jamais la FEN. Le contexte Wikichess est cherché par
 par code ECO, puis par similarité vectorielle ; le champ `contexte_mode` de la réponse dit quel palier a servi. Toute panne externe est consignée dans `erreurs` et l'agent répond
 quand même (texte de secours si le LLM est indisponible). Le champ `decisions` de la réponse trace le chemin
 suivi. Détails : [docs/AGENT.md](docs/AGENT.md).
+
+## Démonstration
+
+Scénario de 5 minutes sur http://localhost:4200, avec le menu « Position de démo » :
+
+1. **Italienne** (1. e4 e5 Cf3 Cc6 Fc4) : chemin « en théorie ». Coups des maîtres avec leurs statistiques,
+   explication rédigée par le LLM, extrait Wikichess trouvé par position exacte (badge « FEN »), 3 vidéos.
+   Cliquer un coup de la table : l'échiquier le joue et l'analyse repart (anti-rebond de 500 ms).
+2. **Gambit dame** : même chemin, autre article Wikichess. **Petrov** : pas d'article pour cette position,
+   l'encyclopédie passe en recherche vectorielle (badge « vectoriel »).
+3. **Piège Blackburne-Kostić** (3...Cd4) : Lichess nomme l'ouverture mais les maîtres ne la jouent pas,
+   l'agent bascule sur Stockfish (≈ +1,2) tout en proposant des vidéos.
+4. **Hors théorie** (1. h4 a5 2. h5) : ni nom ni vidéos, évaluation et meilleur coup Stockfish ; cliquer le
+   meilleur coup le joue.
+5. **Mat du berger** : partie terminée, l'agent s'arrête proprement.
+6. Déplier « Chemin suivi par l'agent » pour montrer les décisions du graphe ; le pied de page montre l'état
+   de MongoDB, Milvus et Stockfish.
+
+Les mêmes positions sont listées avec leurs FEN et les réponses attendues dans
+[docs/EXEMPLES_API.md](docs/EXEMPLES_API.md), pour Swagger ou curl. Guide complet pour la soutenance :
+[docs/PRESENTATION_MENTOR.md](docs/PRESENTATION_MENTOR.md).
+
+### Pannes simulées
+
+Clé YouTube vide → l'agent répond sans vidéos et le signale dans `erreurs` ; jeton Lichess invalide → chemin
+Stockfish ; Milvus arrêté (`docker compose stop milvus`) → `contexte_mode: "aucun"` et healthcheck
+`milvus: "down"`. Détail des commandes : section « Simuler des pannes » de `docs/EXEMPLES_API.md`.
+
+## Accès depuis une autre machine
+
+Les ports sont publiés sur toutes les interfaces (`0.0.0.0`) : depuis un autre poste du réseau, ouvrir
+`http://<adresse-IP-de-la-machine>:4200` (interface) ou `:8000/docs` (Swagger). Le front appelle l'API par
+un chemin relatif (`/api/v1`) relayé par nginx : il n'y a rien à changer dans la configuration, et `CORS_ORIGINS`
+ne sert qu'au front lancé hors Docker avec `ng serve`. Les ports hôte se changent dans `.env` (`FRONTEND_PORT`,
+`BACKEND_PORT`, `MONGO_PORT`, `MILVUS_PORT`).
+
+Sous WSL2, les ports sont vus depuis Windows en `localhost` ; pour un autre poste, il faut en plus autoriser
+les ports dans le pare-feu Windows et, selon la version de WSL, activer le réseau « mirrored »
+(`networkingMode=mirrored` dans `.wslconfig`) ou un `netsh interface portproxy`.
+
+## Dépannage
+
+| Symptôme | Cause probable | Remède |
+|---|---|---|
+| `backend` reste « starting » | Milvus pas encore prêt (jusqu'à 90 s au premier lancement) | `docker compose logs -f milvus backend` |
+| Première analyse très longue (jusqu'à 60 s) | chargement paresseux du modèle d'embedding après un redémarrage de l'API | attendre, les suivantes prennent quelques secondes |
+| `explication_source: "fallback"` | `GROQ_API_KEY` absente ou quota atteint | vérifier `.env`, puis `docker compose up -d backend` |
+| `/moves` → 503 | `LICHESS_API_TOKEN` absent (obligatoire depuis 2026) | créer un jeton, aucun scope |
+| 502 depuis le front juste après un `up --build` | nginx démarré avant l'API | réessayer après quelques secondes |
+| `contexte: []` partout | ingestion non faite ou volumes supprimés (`down -v`) | relancer `scripts/ingest_wikichess.py` |
 
 ## Développement
 
@@ -181,5 +247,5 @@ Pour présenter le projet (démo, chaîne d'un appel API, points à discuter) : 
 - [x] Étape 3 – RAG Wikichess dans Milvus : `/vector-search`
 - [x] Étape 4 – Vidéos YouTube : `/videos/{opening}`
 - [x] Étape 5 – Interface Angular avec échiquier et panneau de recommandations
-- [ ] Étape 6 – Packaging final et démonstration
+- [x] Étape 6 – Packaging final et démonstration
 - [ ] Étape 7 – Étude de faisabilité du système d'analyse vidéo (MCP)
