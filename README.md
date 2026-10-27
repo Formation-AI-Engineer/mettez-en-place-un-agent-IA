@@ -124,6 +124,7 @@ Scénario de 5 minutes sur http://localhost:4200, avec le menu « Position de d�
 1. **Italienne** (1. e4 e5 Cf3 Cc6 Fc4) : chemin « en théorie ». Coups des maîtres avec leurs statistiques,
    explication rédigée par le LLM, extrait Wikichess trouvé par position exacte (badge « FEN »), 3 vidéos.
    Cliquer un coup de la table : l'échiquier le joue et l'analyse repart (anti-rebond de 500 ms).
+   « Annuler » remonte l'ouverture coup par coup : chaque position de démo est rejouée depuis le départ.
 2. **Gambit dame** : même chemin, autre article Wikichess. **Petrov** : pas d'article pour cette position,
    l'encyclopédie passe en recherche vectorielle (badge « vectoriel »).
 3. **Piège Blackburne-Kostić** (3...Cd4) : Lichess nomme l'ouverture mais les maîtres ne la jouent pas,

@@ -23,9 +23,9 @@ src/app/
     models/analysis.ts        # contrat de l'API (AnalyzeResponse…), mêmes noms de champs que le JSON
     services/chess-agent.ts   # client HTTP, une méthode par route
     services/analysis-store.ts# état de l'analyse en signaux, anti-rebond + switchMap
-    demo-positions.ts
+    demo-positions.ts         # positions de démo, données par leur suite de coups (PGN)
   features/
-    board/chess-board/        # enveloppe de ngx-chess-board : playMove(uci), setFen, reset, undo, reverse
+    board/chess-board/        # enveloppe de ngx-chess-board : playMove(uci), loadPgn, reset, undo, reverse ; mémorise l'orientation
     analysis/                 # composants de présentation : coach-card (explication), theoretical-moves,
                               # evaluation-card, context-passages, video-list, decisions-trace
   shared/pipes/duration.ts

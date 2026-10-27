@@ -9,17 +9,21 @@
   <div class="toolbar">
     <label>
       <span>Position</span>
-      <select (change)="onDemoChange($event)" aria-label="Choisir une position de démonstration">
+      <select
+        [value]="demoIndex()"
+        (change)="onDemoChange($event)"
+        aria-label="Choisir une position de démonstration"
+      >
         <option value="">— choisir —</option>
-        @for (d of demos; track d.fen) {
-          <option [value]="d.fen">{{ d.label }}</option>
+        @for (d of demos; track d.label; let i = $index) {
+          <option [value]="'' + i">{{ d.label }}</option>
         }
       </select>
     </label>
     <button type="button" (click)="reset()">Nouvelle partie</button>
     <button type="button" class="secondary" (click)="undo()">Annuler</button>
     <button type="button" class="secondary" (click)="reverse()">
-      {{ flipped() ? 'Blancs en bas' : 'Noirs en bas' }}
+      {{ chessBoard.flipped() ? 'Blancs en bas' : 'Noirs en bas' }}
     </button>
   </div>
 </header>
@@ -30,7 +34,7 @@
   <app-coach-card class="coach" [result]="r" [status]="store.status()" [error]="store.error()" />
 
   <section class="card board-card">
-    <app-chess-board [size]="boardSize()" (fenChange)="onFen($event)" />
+    <app-chess-board #chessBoard [size]="boardSize()" (fenChange)="onFen($event)" />
     <p class="fen">
       <span class="label">FEN</span> <code>{{ fen() }}</code>
     </p>

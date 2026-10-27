@@ -279,3 +279,22 @@ vectorielle, elle montre le RAG « classique ». Autres pistes : un modèle d'em
   si la CI tourne sur une petite machine.
 - **Questions** : versionner `data/raw/` ? Un compose de production ? Faut-il lancer l'ingestion
   automatiquement au démarrage (service `ingest` à usage unique) plutôt qu'à la main ?
+
+### 25. Positions de démo en PGN plutôt qu'en FEN ✅
+
+- **Problème constaté** : le menu chargeait une FEN, c'est-à-dire une photo de la position sans les coups
+  qui y mènent. « Annuler » ne pouvait pas remonter l'ouverture, et la librairie ne vidait pas son historique :
+  après une partie jouée à la main, « Annuler » faisait réapparaître l'ancienne partie.
+- **Choix** : chaque position de démo est une ligne PGN (`1. e4 e5 2. Nf3 Nc6 3. Bc4`), rejouée par
+  `setPGN` de la librairie. Celle-ci réinitialise l'échiquier puis joue chaque coup par le même chemin qu'un
+  coup à la souris : l'historique est reconstruit, l'ancien effacé. Pédagogiquement, l'élève voit comment on
+  arrive dans l'ouverture et peut la remonter.
+- **Effet de bord corrigé** : `reset()` et `setPGN()` remettent les Blancs en bas sans rien émettre.
+  L'orientation est désormais un signal de `ChessBoard`, qui la rétablit après chaque chargement ; la barre
+  d'outils lit ce signal au lieu de tenir sa propre copie, qui pouvait diverger.
+- **Tests** : les dix positions de démo sont rejouées dans un vrai composant et comparées à leurs FEN de
+  référence ; l'annulation coup par coup, l'effacement de l'ancien historique et la conservation de
+  l'orientation ont chacun leur test.
+- **Limite** : l'analyseur PGN de la librairie est simple (pas de commentaires imbriqués, désambiguïsation
+  partielle comme `Nbd2`). Suffisant pour des lignes d'ouverture écrites à la main, pas pour importer des
+  parties quelconques.

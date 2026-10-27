@@ -49,7 +49,8 @@ export class App {
 
   protected readonly demos = DEMO_POSITIONS;
   protected readonly fen = signal(START_FEN);
-  protected readonly flipped = signal(false);
+  /** Indice de la position de démo affichée dans le menu ; vide après une nouvelle partie. */
+  protected readonly demoIndex = signal('');
   private readonly viewportWidth = signal(window.innerWidth);
   protected readonly boardSize = computed(() => Math.min(440, this.viewportWidth() - 56));
 
@@ -71,13 +72,16 @@ export class App {
   }
 
   protected onDemoChange(event: Event): void {
-    const fen = (event.target as HTMLSelectElement).value;
-    if (fen) {
-      this.board().setFen(fen);
+    const index = (event.target as HTMLSelectElement).value;
+    this.demoIndex.set(index);
+    const demo = this.demos[Number(index)];
+    if (index !== '' && demo) {
+      this.board().loadPgn(demo.pgn); // coups rejoués un par un, puis fenChange → onFen → analyse
     }
   }
 
   protected reset(): void {
+    this.demoIndex.set('');
     this.board().reset();
   }
 
@@ -87,7 +91,6 @@ export class App {
 
   protected reverse(): void {
     this.board().reverse();
-    this.flipped.update((f) => !f);
   }
 
   protected onResize(): void {

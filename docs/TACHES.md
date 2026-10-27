@@ -120,7 +120,11 @@ Légende : `[x]` fait · `[ ]` à faire · `[~]` en cours
       LLM en 3 s, puis 1 s (caches Mongo) ; Blackburne-Kostić → Stockfish
 - [x] Jeu de positions de démo : 10 positions dans le front (départ, 1. e4, Sicilienne, Italienne, Espagnole,
       Gambit dame, Petrov, piège Blackburne-Kostić, hors théorie, mat du berger), tableau dans EXEMPLES_API
-- [x] Lint et tests : `ruff check` propre, 130 tests backend, prettier propre, 25 tests front
+- [x] Positions de démo données en PGN et rejouées coup par coup : « Annuler » remonte l'ouverture, et
+      l'historique de la partie précédente est effacé (auparavant, une FEN chargée laissait l'ancien historique
+      et « Annuler » faisait réapparaître l'ancienne partie). L'orientation est conservée après un chargement
+      ou une nouvelle partie (la librairie remettait les Blancs en bas sans prévenir)
+- [x] Lint et tests : `ruff check` propre, 130 tests backend, prettier propre, 38 tests front
 - [ ] À décider : versionner les 15 pages Wikichess (`data/raw/`, 456 Ko) pour qu'un clone frais puisse
       ingérer sans passer par le navigateur
 
