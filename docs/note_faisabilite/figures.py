@@ -79,6 +79,7 @@ def save(fig, name):
 # ---------------------------------------------------------------- Figure 1 : POC actuel
 def fig_poc():
     fig, ax = canvas(10, 5.6)
+    ax.set_ylim(-8, 56)  # marge basse : les boîtes MongoDB / Milvus et leurs légendes sont sous y = 0
     box(ax, 1, 33, 17, 15, "Navigateur", "Angular 21\nngx-chess-board\nstore à signaux", FRONT)
     box(ax, 23, 36, 11, 9, "nginx", "fichiers statiques\nproxy /api", FRONT, size=7)
     zone(ax, 38, 8, 37, 47, "conteneur backend")
