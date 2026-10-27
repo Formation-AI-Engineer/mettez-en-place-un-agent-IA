@@ -283,3 +283,23 @@ le projet (à l'ingestion Wikichess près).
 **`depends_on` + `condition: service_healthy`** — Compose n'attend par défaut que le *démarrage* d'un service ;
 avec la condition, il attend que son healthcheck soit vert. C'est ce qui fait patienter l'API pendant les 30 à
 90 s de démarrage de Milvus.
+
+## Analyse vidéo (étape 7)
+
+**Board-to-FEN** — Reconnaissance d'une position d'échecs sur une image, convertie en notation FEN.
+**2D** quand l'échiquier est une interface vue de dessus, **3D** quand c'est un vrai échiquier filmé.
+
+**Précision par case / FEN exacte** — Part des 64 cases bien reconnues, contre part des images dont toute la
+position est juste. Avec 95 % par case, à peine 4 % des FEN sont exactes (0,95 puissance 64).
+
+**Hachage perceptuel** — Empreinte courte d'une image, proche pour deux images visuellement proches. Sert à
+ne pas analyser deux fois le même échiquier immobile.
+
+**Streamable HTTP** — Transport du protocole MCP au-dessus de HTTP, qui permet de déployer un serveur MCP dans
+son propre conteneur, à distance du client. L'autre transport standard, **stdio**, lance le serveur en local.
+
+**Build / opex** — Coût de mise en place (développement, une fois) et coût de fonctionnement (infrastructure et
+maintenance, chaque mois).
+
+**TJM** (*taux journalier moyen*) — Prix d'une journée de travail d'un développeur, base du chiffrage en
+jours-homme.

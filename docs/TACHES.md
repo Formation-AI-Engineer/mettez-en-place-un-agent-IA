@@ -132,17 +132,23 @@ Légende : `[x]` fait · `[ ]` à faire · `[~]` en cours
 
 ## Étape 7 – Étude de faisabilité du système d'analyse vidéo (MCP)
 
-Note de 8 à 10 pages, à concevoir sans implémenter.
+Note de 8 à 10 pages, à concevoir sans implémenter. Livrée : `docs/note_faisabilite/` (source `NOTE.md`,
+PDF de 10 pages, 4 schémas, scripts de génération).
 
-- [ ] Rappel du besoin (message Slack d'Alan) et bénéfices attendus pour la FFE
-- [ ] Pipeline cible : stockage vidéos → extraction de frames → détection d'échiquier → board-to-FEN → index position/timestamp
-- [ ] État de l'art board-to-FEN : fenify-3D (≈85 % sur vidéo réelle), OpenCV, modèles de vision ; limites techniques
-- [ ] Schéma d'architecture technique avec serveur MCP (FastMCP) exposant les outils à l'agent
-- [ ] Étude de faisabilité : coûts de build (jours-homme), opex (stockage, calcul GPU, API), hypothèses chiffrées
-- [ ] Risques techniques et business (droits d'auteur YouTube, précision, volume de données)
-- [ ] Une ou deux alternatives (sous-titres + LLM, chapitres YouTube, détection PGN dans la description…)
-- [ ] Roadmap de développement en phases
-- [ ] Schéma d'architecture du POC actuel pour le livrable 2
+- [x] Rappel du besoin (message Slack d'Alan, image extraite du PDF de l'énoncé) et bénéfices pour les joueurs et la FFE
+- [x] Pipeline cible : dépôt → échantillonnage 2 img/s → dédoublonnage → détection d'échiquier → board-to-FEN →
+      validation et lissage par coups légaux → index MongoDB `fen → (vidéo, t)`
+- [x] État de l'art : 2D (tensorflow_chessbot) vs 3D (chesscog 0,23 % d'erreur par case ; fenify-3D 95 % → 85,2 %
+      sur vidéo réelle ; ChessReD 15,26 % de positions complètes) ; calcul p⁶⁴ de la FEN exacte
+- [x] Schéma d'architecture MCP (FastMCP, Streamable HTTP, OAuth, 3 outils + 1 ressource, extension Tasks),
+      intégration LangGraph via langchain-mcp-adapters avec repli sur la recherche YouTube actuelle
+- [x] Coûts : build 70 j (≈ 45,6 k€ tout compris ; MVP 2D ≈ 25,4 k€), opex 63 à 93 €/mois d'infrastructure +
+      2 j/mois de maintenance ; hypothèses et prix Scaleway relevés en octobre 2026
+- [x] Risques : règles de l'API YouTube (stockage interdit sans accord écrit) → catalogue sous licence ; droit
+      d'auteur (fouille de textes et de données, opt-out) ; droit à l'image des mineurs ; couverture
+- [x] Alternatives : chapitres YouTube (gain rapide), parole et coups annoncés, PGN fournis par les partenaires
+- [x] Feuille de route en 5 phases sur 17 semaines, deux points de décision chiffrés
+- [x] Schéma d'architecture du POC actuel (figure 1)
 
 ---
 

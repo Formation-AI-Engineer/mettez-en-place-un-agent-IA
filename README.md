@@ -219,6 +219,7 @@ docs/
   VOIR_LES_DONNEES.md # explorer MongoDB et Milvus (Attu, Mongo Express, CLI)
   POINT_MENTOR.md # choix techniques à discuter
   TACHES.md       # suivi des tâches par étape
+  note_faisabilite/ # livrable 2 : note sur l'analyse vidéo (NOTE.md, PDF, schémas)
 docker-compose.yml
 .env.example
 ```
@@ -249,4 +250,4 @@ Pour présenter le projet (démo, chaîne d'un appel API, points à discuter) : 
 - [x] Étape 4 – Vidéos YouTube : `/videos/{opening}`
 - [x] Étape 5 – Interface Angular avec échiquier et panneau de recommandations
 - [x] Étape 6 – Packaging final et démonstration
-- [ ] Étape 7 – Étude de faisabilité du système d'analyse vidéo (MCP)
+- [x] Étape 7 – Étude de faisabilité du système d'analyse vidéo (MCP) : [note PDF](docs/note_faisabilite/Note_faisabilite_analyse_video.pdf)

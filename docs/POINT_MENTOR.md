@@ -298,3 +298,22 @@ vectorielle, elle montre le RAG « classique ». Autres pistes : un modèle d'em
 - **Limite** : l'analyseur PGN de la librairie est simple (pas de commentaires imbriqués, désambiguïsation
   partielle comme `Nbd2`). Suffisant pour des lignes d'ouverture écrites à la main, pas pour importer des
   parties quelconques.
+
+## Étape 7 – Étude de faisabilité de l'analyse vidéo
+
+### 26. Note de faisabilité : partis pris à valider ❓
+
+- **Format** : une source Markdown (`docs/note_faisabilite/NOTE.md`, lisible sur GitHub) et un PDF de 10 pages
+  généré par script (reportlab, schémas matplotlib). Le PDF est le fichier à déposer, renommé selon la
+  convention OpenClassrooms.
+- **2D d'abord** : les vidéos pédagogiques montrent surtout des échiquiers d'interface, bien plus simples à
+  lire que des échiquiers filmés. Le calcul p⁶⁴ montre pourquoi 95 % de précision par case (fenify-3D)
+  donne moins de 4 % de FEN exactes : d'où le lissage par coups légaux avec python-chess.
+- **Juridique avant technique** : les règles de l'API YouTube interdisent de télécharger ou stocker les vidéos
+  sans accord écrit. Le système ne porte donc que sur des fichiers fournis par la FFE et des partenaires.
+  Les points de droit (exception de fouille de textes et de données, droit à l'image) sont signalés, pas
+  tranchés : la note prévoit un avis juridique.
+- **MCP justifié par la réutilisation**, pas par notre seul agent : pour un graphe déterministe, une route REST
+  suffirait. La note le dit explicitement.
+- **Chiffrage** : TJM de 500 € et prix Scaleway d'octobre 2026 ; le calcul GPU est négligeable, le coût est
+  humain. Questions : le TJM est-il réaliste ? Faut-il chiffrer l'option d'un prestataire d'annotation ?
