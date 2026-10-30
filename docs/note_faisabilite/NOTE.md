@@ -63,7 +63,7 @@ On parle de « board-to-FEN » pour deux situations qui n'ont pas la même diffi
 | Géométrie | Grille régulière vue de dessus, cases carrées | Perspective, angle variable, échiquier partiellement caché |
 | Pièces | Dessins plats, une dizaine de thèmes graphiques | Pièces en volume, se masquent entre elles, reflets, mains du joueur |
 | Méthode | Détection du plateau, découpe en 64 cases, classification de chaque case | Modèle de bout en bout sur l'image entière, ou redressement de la perspective puis classification |
-| Fiabilité attendue | Très élevée | Faible à moyenne aujourd'hui |
+| Fiabilité attendue | Très élevée | Faible sur photos et vidéos réelles (15 % de positions complètes au mieux), correcte seulement en conditions contrôlées |
 
 Dans les vidéos pédagogiques d'ouvertures, le cas 2D domine : le commentateur montre presque toujours un échiquier d'interface. C'est ce qui rend le projet réaliste à court terme.
 
