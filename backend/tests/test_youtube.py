@@ -116,6 +116,19 @@ def test_videos_filtrees_et_limitees():
     assert details.url.params["id"].split(",") == [it["id"]["videoId"] for it in SEARCH_RESPONSE["items"]]
 
 
+def test_titre_et_chaine_decodes():
+    item = _item("good1", "Ideas &amp; variations")
+    item["snippet"]["channelTitle"] = "Tom &#39;s Chess"
+    result = get_videos(
+        "Italian Game",
+        use_cache=False,
+        client=fake_client(200, {"items": [item]}, {"items": [_detail("good1", "PT12M", 5_000)]}),
+    )
+
+    assert result.videos[0].title == "Ideas & variations"
+    assert result.videos[0].channel == "Tom 's Chess"
+
+
 def test_aucune_video_n_est_pas_une_erreur():
     captured: list[httpx.Request] = []
     result = get_videos(

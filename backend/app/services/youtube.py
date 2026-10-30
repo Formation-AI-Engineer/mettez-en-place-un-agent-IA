@@ -12,6 +12,7 @@ Appel direct en httpx plutôt que google-api-python-client : même patron que Li
 tests sans réseau avec MockTransport) et aucune dépendance supplémentaire.
 """
 
+import html
 import logging
 import re
 from dataclasses import dataclass, field
@@ -164,7 +165,8 @@ def _select(candidates: list[dict[str, Any]]) -> list[Video]:
         Video(
             url=f"https://www.youtube.com/watch?v={c['video_id']}",
             embed_url=f"https://www.youtube.com/embed/{c['video_id']}",
-            **c,
+            # YouTube échappe le HTML (« &amp; ») ; le cache garde les valeurs brutes, on décode à la lecture
+            **{**c, "title": html.unescape(c["title"]), "channel": html.unescape(c["channel"])},
         )
         for c in kept[: s.youtube_max_results]
     ]
