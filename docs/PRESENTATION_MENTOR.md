@@ -2,8 +2,9 @@
 
 Objectif de la séance : montrer **comment le projet a été construit**, brique par brique, puis **dérouler
 un cas concret** dans le code (le `main`, une route, le service appelé, le résultat) et le **tester dans
-Swagger**, et enfin expliquer **comment les bases ont été remplies**. Le front Angular n'est pas encore
-relié : tout se passe entre PyCharm, Swagger et les outils de données.
+Swagger**, et enfin expliquer **comment les bases ont été remplies**. Ce parcours se passe entre PyCharm, Swagger
+et les outils de données ; pour montrer l'interface, suivre le scénario de démo du README. La session de bilan a
+son propre support : `docs/BILAN_MENTOR.md`.
 
 Chaque section donne ce qu'on montre, ce qu'on dit, et où cliquer. Durée visée : 40 à 45 minutes.
 Les numéros de ligne datent du 22 octobre 2026 ; les noms de fonctions sont stables, `Ctrl+Maj+Alt+N`
@@ -69,7 +70,7 @@ docs/POINT_MENTOR.md
 git log --reverse --oneline | cut -c1-110
 ```
 
-**Dire** : 27 commits en quatre étapes, du 18 au 22 octobre. Chaque étape ajoute une brique et sa
+**Dire** : huit étapes, du 18 au 30 octobre ; les quatre premières sont détaillées ici. Chaque étape ajoute une brique et sa
 documentation, et la brique est testée avant de passer à la suivante. `docs/TACHES.md` est la liste des
 cases cochées, étape par étape.
 
@@ -179,13 +180,13 @@ Même mouvement, avec le graphe entre la route et les services.
 | Étape | Fichier, fonction | Dire |
 |---|---|---|
 | 1 | `app/api/v1/agent.py`, `analyze` (l. 34) | La route valide le JSON et appelle `run_agent`. `AnalyzeResponse` est le contrat avec le front : tout l'état du graphe. |
-| 2 | `app/agent/graph.py`, `run_agent` (l. 55), `build_graph` (l. 23) | Le schéma ASCII en haut du fichier. Cinq nœuds, deux arêtes conditionnelles, graphe compilé une fois. |
+| 2 | `app/agent/graph.py`, `run_agent` (l. 55), `build_graph` (l. 23) | Le schéma ASCII en haut du fichier. Six nœuds, deux arêtes conditionnelles, graphe compilé une fois. |
 | 3 | `app/agent/state.py` | L'état partagé : chaque nœud renvoie ce qu'il modifie, LangGraph fusionne. `erreurs` et `decisions` s'additionnent. |
 | 4 | `app/agent/nodes.py`, `analyse_position` (l. 22) | python-chess : trait, numéro de coup, partie terminée. Seule exception qui remonte. |
 | 5 | `nodes.py`, `coups_theoriques` (l. 38) | Le même service Lichess que la route `/moves`. Panne → erreur consignée, position traitée comme hors théorie. |
 | 6 | `nodes.py`, `apres_theorie` (l. 174) | L'arête renvoie une liste : RAG ou Stockfish, et vidéos. Les deux tournent en parallèle, la rédaction attend les deux. |
 | 7 | `nodes.py`, `contexte_rag` (l. 84) → `services/retrieval.py`, `context_for_position` (l. 42) | Trois paliers : FEN exacte, code ECO, vecteur avec score minimal et même volume ECO. Toute exception → contexte vide. |
-| 8 | `nodes.py`, `videos` (l. 124) → `services/youtube.py`, `get_videos` (l. 173) | Vidéos pour le nom d'ouverture donné par Lichess ; sans nom, aucun appel. |
+| 8 | `nodes.py`, `videos` (l. 124) → `services/youtube.py`, `get_videos` (l. 175) | Vidéos pour le nom d'ouverture donné par Lichess ; sans nom, aucun appel. |
 | 9 | `nodes.py`, `evaluation_stockfish` (l. 68) | L'autre branche, hors théorie. |
 | 10 | `nodes.py`, `redaction` (l. 145) → `agent/prompts.py` | `SYSTEM_PROMPT` (l. 5) interdit d'inventer un coup ; `build_user_prompt` (l. 19) donne les faits. Panne du LLM → `fallback_explanation` (l. 80), `explication_source = "modele"`. |
 
@@ -285,7 +286,7 @@ FEN. Dire : « c'est cette FEN que le nœud `contexte_rag` compare en premier »
 ## 5. Tests et qualité (3 min)
 
 ```bash
-docker compose exec backend pytest -q          # ~2 min, 130 tests : lancer, puis parler pendant que ça tourne
+docker compose exec backend pytest -q          # ~2 min, 131 tests : lancer, puis parler pendant que ça tourne
 docker compose exec backend ruff check app tests
 ```
 
@@ -301,7 +302,7 @@ test remplace le service par une fonction qui lève l'exception et vérifie que 
 
 ## 6. Les choix à discuter (5 min)
 
-**Montrer** : `docs/POINT_MENTOR.md`, 22 points. En proposer cinq, laisser le mentor piocher.
+**Montrer** : `docs/POINT_MENTOR.md`, 26 points. En proposer cinq, laisser le mentor piocher.
 
 | Point | Question posée |
 |---|---|
@@ -318,9 +319,8 @@ pour la Ruy Lopez à 0,81 contre 0,82 pour le bon article.
 
 ## 7. La suite (2 min)
 
-**Montrer** : `docs/TACHES.md`, étapes 5 à 8. Le backend est stable : le front Angular (service HTTP,
-panneau de recommandations, passages avec liens, vidéos en iframe, trace des décisions) ne touche que
-l'affichage. Puis packaging depuis une installation vierge, note de faisabilité vidéo, auto-évaluation.
+**Montrer** : `docs/TACHES.md`, étapes 5 à 8, puis l'interface sur http://localhost:4200 et la note de faisabilité
+(`docs/note_faisabilite/`). Ce qui reste est listé dans `docs/BILAN_MENTOR.md`.
 
 ---
 

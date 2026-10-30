@@ -113,7 +113,7 @@ Légende : ✅ validé par le mentor · ❓ à discuter · ⚠️ point de vigil
 ### 13. Sécurité : clés en clair dans `.env` ⚠️
 
 - `.env` gitignoré, `.env.example` sans valeurs. Pas de `SecretStr` ni de gestionnaire de secrets.
-- **Question** : attendu pour un POC ? `SecretStr` pydantic prévu à l'étape 6.
+- **Question** : attendu pour un POC ? `SecretStr` pydantic était prévu à l'étape 6 et n'a pas été fait.
 
 ---
 
@@ -268,16 +268,18 @@ vectorielle, elle montre le RAG « classique ». Autres pistes : un modèle d'em
   (470 Mo) est un bind mount `./models` : téléchargé une fois, partagé entre reconstructions d'image.
 - **Les pages Wikichess ne sont pas dans Git** : ficgs.com interdit les robots, les 15 pages sont enregistrées
   à la main et `data/raw/` est ignoré. Conséquence : un clone frais ne peut pas ingérer sans refaire ces
-  enregistrements. Les versionner (456 Ko, textes issus de Wikipédia) rendrait l'installation reproductible
-  en une commande. Question pour le mentor : acceptable pour un dépôt de formation ?
+  enregistrements. Les versionner (456 Ko) rendrait l'installation reproductible en une commande, mais le site
+  porte une mention de copyright et deux pages enregistrées contiennent du code injecté par une extension McAfee.
+  **Décision du 30 octobre : on ne les versionne pas.** La démo tourne sur la machine qui a les pages.
 - **Accès externe** : ports publiés sur `0.0.0.0`, front qui appelle `/api/v1` en relatif derrière nginx,
-  donc aucune configuration CORS à adapter selon l'adresse. Sous WSL2, l'ouverture au réseau local dépend du
-  pare-feu et du mode réseau de WSL, documenté sans être testé ici.
+  donc aucune configuration CORS à adapter selon l'adresse. Sous WSL2, testé le 30 octobre : `localhost` répond
+  depuis Windows, l'adresse Wi-Fi refuse la connexion. Correctif (portproxy et pare-feu) dans `docs/BILAN_MENTOR.md`,
+  à appliquer et à tester depuis un autre appareil.
 - **Mesures pour la soutenance** : ingestion 258 s pour 15 pages (CPU partagé avec Milvus), première analyse
   3 s après ingestion, 1 s en cache. Un test Stockfish a expiré une fois pendant que le front se reconstruisait
   en parallèle (7/7 au second passage) : les tests Stockfish dépendent de la charge machine, à garder en tête
   si la CI tourne sur une petite machine.
-- **Questions** : versionner `data/raw/` ? Un compose de production ? Faut-il lancer l'ingestion
+- **Questions** : un compose de production ? Faut-il lancer l'ingestion
   automatiquement au démarrage (service `ingest` à usage unique) plutôt qu'à la main ?
 
 ### 25. Positions de démo en PGN plutôt qu'en FEN ✅

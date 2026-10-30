@@ -25,6 +25,9 @@ volumes/
 .vscode/
 .DS_Store
 
+# Archive à déposer (générée)
+livrables/
+
 # Données / modèles téléchargés
 data/raw/
 models/

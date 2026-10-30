@@ -85,6 +85,7 @@ Légende : `[x]` fait · `[ ]` à faire · `[~]` en cours
 - [x] Nœud `videos` branché en parallèle (fan-out) de `contexte_rag` / `evaluation_stockfish`, `redaction` attend les deux ; sans nom d'ouverture, pas d'appel
 - [x] Tests : service (MockTransport, filtres, codes d'erreur, cache), route, graphe ; tests réels ignorés sans clé
 - [x] Lecture embarquée (iframe YouTube) côté front (étape 5, `video-list`)
+- [x] Titres et chaînes décodés (YouTube échappe le HTML : le front affichait `&amp;`), à la lecture pour couvrir le cache
 
 ---
 
@@ -114,8 +115,10 @@ Légende : `[x]` fait · `[ ]` à faire · `[~]` en cours
 - [x] Ingestion Wikichess en une ligne : `docker compose exec backend python scripts/ingest_wikichess.py`
       (258 s pour 15 pages)
 - [x] README détaillé : démarrage, ingestion, durées mesurées, scénario de démo, accès externe, dépannage
-- [x] Application accessible depuis l'extérieur de la machine (ports sur `0.0.0.0`, chemin API relatif via
-      nginx, note WSL2)
+- [~] Application accessible depuis l'extérieur de la machine : ports sur `0.0.0.0` et chemin API relatif via
+      nginx, OK depuis Windows en `localhost`, mais refusé sur l'IP Wi-Fi (test du 30 octobre 2026, NAT de WSL2).
+      Reste à appliquer le correctif de `docs/BILAN_MENTOR.md` (PowerShell administrateur) et à tester depuis un
+      autre appareil
 - [x] Test de bout en bout par le proxy nginx du front : Italienne → Lichess + Milvus (FEN exacte) + YouTube +
       LLM en 3 s, puis 1 s (caches Mongo) ; Blackburne-Kostić → Stockfish
 - [x] Jeu de positions de démo : 10 positions dans le front (départ, 1. e4, Sicilienne, Italienne, Espagnole,
@@ -125,8 +128,9 @@ Légende : `[x]` fait · `[ ]` à faire · `[~]` en cours
       et « Annuler » faisait réapparaître l'ancienne partie). L'orientation est conservée après un chargement
       ou une nouvelle partie (la librairie remettait les Blancs en bas sans prévenir)
 - [x] Lint et tests : `ruff check` propre, 130 tests backend, prettier propre, 38 tests front
-- [ ] À décider : versionner les 15 pages Wikichess (`data/raw/`, 456 Ko) pour qu'un clone frais puisse
-      ingérer sans passer par le navigateur
+- [x] Décision : les 15 pages Wikichess (`data/raw/`) ne sont pas versionnées. Le site porte une mention de
+      copyright et interdit les robots, et deux pages enregistrées contiennent du code injecté par une extension
+      McAfee. La démo tourne sur la machine qui a les pages ; un clone frais suit `docs/INGESTION.md`
 
 ---
 
@@ -154,9 +158,14 @@ PDF de 10 pages, 4 schémas, scripts de génération).
 
 ## Étape 8 – Auto-évaluation et bilan mentor
 
-- [ ] Fiche d'auto-évaluation complétée, colonne « Notes » renseignée
-- [ ] Livrables nommés selon la convention : `Nom_Prenom_n°_nom_mmaaaa`, archive zip
-- [ ] Préparation de la session de bilan : difficultés, points forts, actions à mener
+- [~] Fiche d'auto-évaluation (`docs/auto_evaluation/`) : colonne « Notes » renseignée, 26 cases sur 30 cochées après
+      vérification sur la pile (131 tests backend, 38 front, ruff propre). Restent l'accès extérieur et 3 cases
+      d'avis personnel : pertinence des réponses, expérience utilisateur, capacité à présenter
+- [x] Livrables nommés selon la convention, archive zip dans `livrables/` (ignoré par Git) :
+      `python docs/auto_evaluation/preparer_livrables.py`
+- [~] Préparation de la session de bilan (`docs/BILAN_MENTOR.md`) : fiche, difficultés, points forts, actions ;
+      ressenti personnel à ajouter
+- [ ] Avant le dépôt : vérifier que le mentor a accès au dépôt privé
 
 ## Idées gardées pour après la formation
 

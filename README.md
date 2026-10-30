@@ -153,9 +153,9 @@ un chemin relatif (`/api/v1`) relayé par nginx : il n'y a rien à changer dans 
 ne sert qu'au front lancé hors Docker avec `ng serve`. Les ports hôte se changent dans `.env` (`FRONTEND_PORT`,
 `BACKEND_PORT`, `MONGO_PORT`, `MILVUS_PORT`).
 
-Sous WSL2, les ports sont vus depuis Windows en `localhost` ; pour un autre poste, il faut en plus autoriser
-les ports dans le pare-feu Windows et, selon la version de WSL, activer le réseau « mirrored »
-(`networkingMode=mirrored` dans `.wslconfig`) ou un `netsh interface portproxy`.
+Sous WSL2, les ports sont vus depuis Windows en `localhost`, mais l'adresse du PC sur le réseau refuse la connexion
+(testé le 30 octobre 2026). Pour un autre poste, il faut un `netsh interface portproxy` et une règle de pare-feu
+Windows : commandes dans [docs/BILAN_MENTOR.md](docs/BILAN_MENTOR.md#accès-depuis-un-autre-poste).
 
 ## Dépannage
 
@@ -218,8 +218,10 @@ docs/
   INGESTION.md    # pages Wikichess → MongoDB → Milvus
   VOIR_LES_DONNEES.md # explorer MongoDB et Milvus (Attu, Mongo Express, CLI)
   POINT_MENTOR.md # choix techniques à discuter
+  BILAN_MENTOR.md # préparation de la session de bilan
   TACHES.md       # suivi des tâches par étape
   note_faisabilite/ # livrable 2 : note sur l'analyse vidéo (NOTE.md, PDF, schémas)
+  auto_evaluation/  # fiche d'auto-évaluation remplie, archive des livrables
 docker-compose.yml
 .env.example
 ```
@@ -251,3 +253,4 @@ Pour présenter le projet (démo, chaîne d'un appel API, points à discuter) : 
 - [x] Étape 5 – Interface Angular avec échiquier et panneau de recommandations
 - [x] Étape 6 – Packaging final et démonstration
 - [x] Étape 7 – Étude de faisabilité du système d'analyse vidéo (MCP) : [note PDF](docs/note_faisabilite/Note_faisabilite_analyse_video.pdf)
+- [ ] Étape 8 – Auto-évaluation et bilan mentor : [fiche](docs/auto_evaluation/Fiche_auto_evaluation.pdf), [préparation](docs/BILAN_MENTOR.md)
